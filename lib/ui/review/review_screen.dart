@@ -16,6 +16,7 @@ import '../../data/repositories/analysis_store.dart';
 import '../../engine/engine_factory.dart';
 import '../../providers.dart';
 import '../format.dart';
+import '../theme/app_theme.dart';
 import 'analysis_runner.dart';
 import 'review_view.dart';
 
@@ -36,7 +37,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     game: widget.game,
     username: widget.username,
     startEngine: () async => startAnalysisEngine(
-        threads: (await ref.read(settingsStoreProvider).load()).threads),
+      threads: (await ref.read(settingsStoreProvider).load()).threads,
+    ),
   );
   late final AppLifecycleListener _lifecycle;
 
@@ -86,15 +88,18 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final opp = asWhite ? game.black : game.white;
     final row = ref.watch(analysisRowProvider(game.id)).value;
     final evals = {
-      for (final e in ref.watch(positionEvalsProvider(game.id)).value ?? const <PositionEval>[])
+      for (final e
+          in ref.watch(positionEvalsProvider(game.id)).value ??
+              const <PositionEval>[])
         e.ply: e,
     };
     final stale =
         row != null && row.complete && !EngineSettings.current.matches(row);
     // Labels are computed here, from the stored engine output, every time.
     final book = ref.watch(openingBookProvider).value;
-    final review =
-        book == null ? null : reviewGame(_positions, evals.values, book);
+    final review = book == null
+        ? null
+        : reviewGame(_positions, evals.values, book);
 
     return Scaffold(
       appBar: AppBar(
@@ -102,8 +107,19 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         actions: [
           if (row != null)
             IconButton(
-              tooltip: row.starred ? 'Unstar' : 'Star (never removed to save space)',
-              icon: Icon(row.starred ? Icons.star : Icons.star_border),
+              tooltip: row.starred
+                  ? 'Unstar'
+                  : 'Star (never removed to save space)',
+              icon: AnimatedSwitcher(
+                duration: AppDurations.press,
+                transitionBuilder: (c, a) =>
+                    ScaleTransition(scale: a, child: c),
+                child: Icon(
+                  row.starred ? Icons.star_rounded : Icons.star_outline_rounded,
+                  key: ValueKey(row.starred),
+                  color: row.starred ? AppColors.accent : null,
+                ),
+              ),
               onPressed: () => ref
                   .read(analysisStoreProvider)
                   .setStarred(game.id, !row.starred),
@@ -114,11 +130,29 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         children: [
           _StatusBar(runner: _runner, row: row),
           if (stale)
-            MaterialBanner(
-              content: const Text('Analysed with an older engine version.'),
-              actions: [
-                TextButton(onPressed: _analyse, child: const Text('Re-analyse')),
-              ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.history_rounded, size: 18),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Analysed with an older engine version',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _analyse,
+                        child: const Text('Re-analyse'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           Expanded(
             child: ReviewView(
@@ -144,49 +178,83 @@ class _StatusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([runner.progress, runner.error, runner.running]),
+      listenable: Listenable.merge([
+        runner.progress,
+        runner.error,
+        runner.running,
+      ]),
       builder: (context, _) {
-        final error = runner.error.value;
-        if (error != null) {
-          return ListTile(
-            leading: Icon(Icons.error_outline,
-                color: Theme.of(context).colorScheme.error),
-            title: const Text('Analysis stopped with an error'),
-            subtitle: Text('$error', maxLines: 3),
-            trailing: TextButton(
-              onPressed: runner.start,
-              child: const Text('Retry'),
-            ),
-          );
-        }
-        final p = runner.progress.value;
-        if (row?.complete == true && !runner.running.value) {
-          return const SizedBox.shrink();
-        }
-        if (!runner.running.value || p == null) {
-          return const LinearProgressIndicator();
-        }
-        final label = switch (p.phase) {
-          AnalysisPhase.firstPass => 'Analysing position ${p.done} of ${p.total}',
-          AnalysisPhase.secondPass =>
-            'Checking best moves: ${p.done} of ${p.total}',
-          AnalysisPhase.done => 'Done',
-        };
-        final left = runner.remaining;
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(left == null ? label : '$label · about ${formatDuration(left)} left'),
-              const SizedBox(height: 8),
-              LinearProgressIndicator(
-                value: p.total == 0 ? null : p.done / p.total,
-              ),
-            ],
-          ),
+        return AnimatedSize(
+          duration: AppDurations.enter,
+          curve: appCurve,
+          alignment: Alignment.topCenter,
+          child: _content(context),
         );
       },
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final error = runner.error.value;
+    if (error != null) {
+      return ListTile(
+        leading: Icon(
+          Icons.error_outline,
+          color: Theme.of(context).colorScheme.error,
+        ),
+        title: const Text('Analysis stopped with an error'),
+        subtitle: Text('$error', maxLines: 3),
+        trailing: TextButton(
+          onPressed: runner.start,
+          child: const Text('Retry'),
+        ),
+      );
+    }
+    final p = runner.progress.value;
+    if (row?.complete == true && !runner.running.value) {
+      return const SizedBox.shrink();
+    }
+    if (!runner.running.value || p == null) {
+      return const Padding(
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: LinearProgressIndicator(
+          minHeight: 3,
+          borderRadius: BorderRadius.all(Radius.circular(2)),
+        ),
+      );
+    }
+    final label = switch (p.phase) {
+      AnalysisPhase.firstPass => 'Analysing position ${p.done} of ${p.total}',
+      AnalysisPhase.secondPass =>
+        'Checking best moves: ${p.done} of ${p.total}',
+      AnalysisPhase.done => 'Done',
+    };
+    final left = runner.remaining;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            left == null
+                ? label
+                : '$label · about ${formatDuration(left)} left',
+            style: text.bodySmall?.copyWith(fontFeatures: tabular),
+          ),
+          const SizedBox(height: 8),
+          TweenAnimationBuilder<double>(
+            tween: Tween(end: p.total == 0 ? 0 : p.done / p.total),
+            duration: AppDurations.enter,
+            curve: appCurve,
+            builder: (context, v, _) => LinearProgressIndicator(
+              value: v,
+              minHeight: 3,
+              borderRadius: const BorderRadius.all(Radius.circular(2)),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

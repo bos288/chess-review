@@ -1,13 +1,19 @@
-/// The game summary: opening, each player's accuracy and label counts.
+/// The game summary: opening, each player's accuracy and label counts,
+/// laid out like chess.com's Game Review in our own colours.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../analysis/classifier.dart';
 import '../../analysis/game_review.dart';
+import '../theme/app_theme.dart';
+import '../widgets/fade_rise.dart';
 import 'move_labels.dart';
 
-/// Accuracy and label counts for both players, chess.com style.
+export 'move_labels.dart' show LabelBadge;
+
+const _column = 76.0;
+
 class SummaryCard extends StatelessWidget {
   const SummaryCard({
     super.key,
@@ -25,66 +31,117 @@ class SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final figures = text.bodyMedium?.copyWith(
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
-    String acc(double? a) => a == null ? '–' : a.toStringAsFixed(1);
 
-    TableRow row(Widget label, String white, String black, {TextStyle? style}) =>
-        TableRow(children: [
-          Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: label),
-          Text(white,
-              textAlign: TextAlign.end,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: style ?? figures),
-          Text(black,
-              textAlign: TextAlign.end,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: style ?? figures),
-        ]);
+    Widget row(
+      Widget label,
+      Widget white,
+      Widget black, {
+      double height = 32,
+    }) => SizedBox(
+      height: height,
+      child: Row(
+        children: [
+          Expanded(child: label),
+          SizedBox(
+            width: _column,
+            child: Center(child: white),
+          ),
+          SizedBox(
+            width: _column,
+            child: Center(child: black),
+          ),
+        ],
+      ),
+    );
+
+    Widget player(String name, bool white) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        PlayerAvatar(name: name, white: white, size: 32),
+        const SizedBox(height: 4),
+        Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: text.bodySmall,
+        ),
+      ],
+    );
+
+    Widget count(MoveLabel label, int n) => Text(
+      '$n',
+      style: text.bodyMedium?.copyWith(
+        fontFeatures: tabular,
+        fontWeight: FontWeight.w500,
+        color: n == 0 ? AppColors.textMuted : label.color,
+      ),
+    );
 
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 8, 12),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (openingName != null) ...[
-              Text(openingName!, style: text.titleSmall),
-              const SizedBox(height: 12),
-            ],
-            Table(
-              columnWidths: const {
-                0: FlexColumnWidth(),
-                1: FixedColumnWidth(88),
-                2: FixedColumnWidth(88),
-              },
-              children: [
-                row(const SizedBox(), whiteName, blackName,
-                    style: text.labelLarge),
-                row(Text('Accuracy', style: text.titleMedium),
-                    acc(review.white.accuracy), acc(review.black.accuracy),
-                    style: text.titleMedium?.copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    )),
-                for (final label in MoveLabel.values)
-                  row(
-                    Row(children: [
-                      LabelBadge(label),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(label.title,
-                            overflow: TextOverflow.ellipsis, maxLines: 1),
-                      ),
-                    ]),
-                    '${review.white.count(label)}',
-                    '${review.black.count(label)}',
+              Row(
+                children: [
+                  const Icon(
+                    Icons.menu_book_rounded,
+                    size: 16,
+                    color: AppColors.textMuted,
                   ),
-              ],
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      openingName!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ],
+            row(
+              const SizedBox(),
+              player(whiteName, true),
+              player(blackName, false),
+              height: 56,
             ),
+            const SizedBox(height: 8),
+            row(
+              Text('Accuracy', style: text.titleSmall),
+              _AccuracyBox(value: review.white.accuracy, white: true),
+              _AccuracyBox(value: review.black.accuracy, white: false),
+              height: 48,
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 12, bottom: 4, right: 8),
+              child: Divider(),
+            ),
+            for (final label in MoveLabel.values)
+              row(
+                Row(
+                  children: [
+                    LabelBadge(label, size: 20),
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: Text(
+                        label.title,
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                        style: text.bodyMedium?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                count(label, review.white.count(label)),
+                count(label, review.black.count(label)),
+              ),
           ],
         ),
       ),
@@ -92,25 +149,39 @@ class SummaryCard extends StatelessWidget {
   }
 }
 
-class LabelBadge extends StatelessWidget {
-  const LabelBadge(this.label, {super.key, this.size = 20});
+/// A player's accuracy in a light (White) or dark (Black) box; the figure
+/// counts up when it first appears.
+class _AccuracyBox extends StatelessWidget {
+  const _AccuracyBox({required this.value, required this.white});
 
-  final MoveLabel label;
-  final double size;
+  final double? value;
+  final bool white;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: label.color, shape: BoxShape.circle),
-        child: Text(
-          label.symbol,
-          style: TextStyle(
-            color: const Color(0xFFFFFFFF),
-            fontSize: size * 0.55,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.titleMedium?.copyWith(
+      fontFeatures: tabular,
+      fontWeight: FontWeight.w600,
+      color: white ? AppColors.page : AppColors.text,
+    );
+    return Container(
+      width: 64,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: white ? AppColors.evalLight : AppColors.evalDark,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.hairline),
+      ),
+      child: value == null
+          ? Text('–', style: style)
+          : TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: value),
+              duration: const Duration(milliseconds: 700),
+              curve: appCurve,
+              builder: (context, v, _) =>
+                  Text(v.toStringAsFixed(1), style: style),
+            ),
+    );
+  }
 }

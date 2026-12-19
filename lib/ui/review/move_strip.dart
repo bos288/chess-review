@@ -5,6 +5,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../analysis/classifier.dart';
+import '../theme/app_theme.dart';
 import 'move_labels.dart';
 
 class MoveStrip extends StatefulWidget {
@@ -55,68 +56,109 @@ class _MoveStripState extends State<MoveStrip> {
     if (!mounted || i < 0 || i >= _keys.length) return;
     final ctx = _keys[i].currentContext;
     if (ctx == null) return;
-    Scrollable.ensureVisible(ctx,
-        alignment: 0.5, duration: const Duration(milliseconds: 200));
+    Scrollable.ensureVisible(
+      ctx,
+      alignment: 0.5,
+      duration: AppDurations.swap,
+      curve: appCurve,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     return SizedBox(
       height: 44,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(children: [
-          for (var m = 0; m < widget.sans.length; m++)
-            _move(context, m, scheme, text),
-        ]),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(
+          children: [
+            for (var m = 0; m < widget.sans.length; m++) _move(m, text),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _move(BuildContext context, int m, ColorScheme scheme, TextTheme text) {
+  Widget _move(int m, TextTheme text) {
     final white = (m % 2 == 0) == widget.whiteFirst;
     final label = widget.labels[m];
-    final mark = label?.symbol ?? '';
     final selected = widget.current == m + 1;
-    final number = widget.firstMoveNumber +
-        (widget.whiteFirst ? m ~/ 2 : (m + 1) ~/ 2);
+    final number =
+        widget.firstMoveNumber + (widget.whiteFirst ? m ~/ 2 : (m + 1) ~/ 2);
     final prefix = white ? '$number.' : (m == 0 ? '$number...' : null);
-    return Padding(
+    return Row(
       key: _keys[m],
-      padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 6),
-      child: Material(
-        color: selected ? scheme.primaryContainer : Colors.transparent,
-        borderRadius: BorderRadius.circular(6),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(6),
-          onTap: () => widget.onSelect(m + 1),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Row(children: [
-              if (prefix != null) ...[
-                Text(prefix,
-                    style: text.bodySmall
-                        ?.copyWith(color: scheme.onSurfaceVariant)),
-                const SizedBox(width: 3),
-              ],
-              Text(
-                widget.sans[m],
-                style: text.bodyMedium?.copyWith(
-                  color: mark.isEmpty ? null : label!.color,
-                  fontWeight: selected ? FontWeight.w700 : null,
-                ),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (prefix != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 8, right: 2),
+            child: Text(
+              prefix,
+              style: text.bodySmall?.copyWith(
+                color: AppColors.textMuted,
+                fontFeatures: tabular,
               ),
-              if (mark.isNotEmpty)
-                Text(mark,
-                    style: text.labelMedium?.copyWith(
-                        color: label!.color, fontWeight: FontWeight.bold)),
-            ]),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: () => widget.onSelect(m + 1),
+            child: Stack(
+              children: [
+                AnimatedContainer(
+                  duration: AppDurations.press,
+                  curve: appCurve,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  decoration: BoxDecoration(
+                    color: selected ? AppColors.raisedHigh : Colors.transparent,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (label != null && label.notable) ...[
+                        LabelBadge(label, size: 14),
+                        const SizedBox(width: 4),
+                      ],
+                      Text(
+                        widget.sans[m],
+                        style: text.bodyMedium?.copyWith(
+                          color: selected
+                              ? AppColors.text
+                              : AppColors.textSecondary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // The orange position marker, as on the graph.
+                Positioned(
+                  left: 6,
+                  right: 6,
+                  bottom: 0,
+                  child: AnimatedOpacity(
+                    duration: AppDurations.press,
+                    opacity: selected ? 1 : 0,
+                    child: Container(
+                      height: 2,
+                      decoration: BoxDecoration(
+                        color: AppColors.accent,
+                        borderRadius: BorderRadius.circular(1),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

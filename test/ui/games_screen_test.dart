@@ -50,7 +50,7 @@ void main() {
     expect(find.textContaining('Closed Sicilian Defense'), findsOneWidget);
     expect(find.text('Blitz'), findsOneWidget); // filter chip
     await tester.pump(); // the analysed-ids stream delivers after a frame
-    expect(find.byIcon(Icons.insights), findsOneWidget); // analysed mark
+    expect(find.byIcon(Icons.insights_rounded), findsOneWidget); // analysed mark
   });
 
   testWidgets('unknown user message', (tester) async {

@@ -5,9 +5,10 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/database.dart';
+import '../theme/app_theme.dart';
 
-const evalLight = Color(0xFFF4F4F2);
-const evalDark = Color(0xFF403F3C);
+const evalLight = AppColors.evalLight;
+const evalDark = AppColors.evalDark;
 
 class EvalBar extends StatelessWidget {
   const EvalBar({
@@ -32,8 +33,8 @@ class EvalBar extends StatelessWidget {
       label: 'Evaluation $text',
       child: TweenAnimationBuilder<double>(
         tween: Tween(end: whiteWin.clamp(0.0, 1.0)),
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
+        duration: AppDurations.enter,
+        curve: appCurve,
         builder: (context, w, _) {
           final whiteBetter = w >= 0.5;
           final textAtBottom = whiteBetter == whiteAtBottom;
@@ -60,9 +61,11 @@ class EvalBar extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       text,
+                      textScaler: TextScaler.noScaling,
                       style: TextStyle(
                         fontSize: 10,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: tabular,
                         color: whiteBetter ? evalDark : evalLight,
                       ),
                     ),

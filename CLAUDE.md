@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-The Flutter SDK is at `C:\Users\bobby\dev\flutter`, and the Android SDK at `%LOCALAPPDATA%\Android\Sdk`. Gradle uses Android Studio's JBR (`JAVA_HOME`). The system Java 8 is too old. In Bash, if `flutter` isn't on PATH, prefix with `export PATH="/c/Users/bobby/dev/flutter/bin:$PATH"`.
+The Flutter SDK is at `C:\Users\bobby\dev\flutter`, and the Android SDK at `%LOCALAPPDATA%\Android\Sdk`. Gradle uses Android Studio's JBR (`JAVA_HOME`). The system Java 8 is too old. In Git Bash, don't re-export `JAVA_HOME` as `/c/Program Files/...`: Gradle can't read that form and the build fails. The Windows value already set works. In Bash, if `flutter` isn't on PATH, prefix with `export PATH="/c/Users/bobby/dev/flutter/bin:$PATH"`.
 
 - `flutter pub get` installs dependencies. `dart run tool/fetch_nnue.dart` downloads the ~98 MB Stockfish network into `assets/nnue/`. It isn't in git, and the app won't build without it.
 - `dart run build_runner build --delete-conflicting-outputs` regenerates drift code (once the database exists).
@@ -26,7 +26,7 @@ A Flutter app for Android and iOS that analyses **finished** chess.com games **o
 
 ### Licence and distribution
 - **GPLv3, public repository**, because Stockfish is GPL. Every dependency and asset must be GPL-compatible. This is required to publish on the Play Store and the App Store.
-- Never copy chess.com's name, logo, icons, colour scheme, board or piece artwork. Apple guideline 4.1 ("Copycats") and Google Play's impersonation policy would get the app rejected. **The layout follows chess.com's Game Review** (eval bar beside the board, eval graph, labelled move list, summary). Colours, label icons, the app name and the board all have to be our own. Use an open-licensed piece set (for example cburnett). The board uses chessground's `blue` colour scheme with cburnett pieces. Never use a green board, which is chess.com's look.
+- Never copy chess.com's name, logo, icons, colour scheme, board or piece artwork. Apple guideline 4.1 ("Copycats") and Google Play's impersonation policy would get the app rejected. **The layout follows chess.com's Game Review** (eval bar beside the board, eval graph, labelled move list, summary). Colours, label icons, the app name and the board all have to be our own. Use an open-licensed piece set (for example cburnett). The look is our own: one dark theme of graphite surfaces with an ember-orange accent (used sparingly), a slate board (`slateBoard`) with cburnett pieces, and drawn label badges. Every colour, duration and the one easing curve live in `lib/ui/theme/app_theme.dart`. Never use a green board or chess.com's colours.
 
 ### Engine
 - Stockfish runs **only on the device**. There is no server, no cloud engine and no online explorer. The only network calls go to the chess.com public API.

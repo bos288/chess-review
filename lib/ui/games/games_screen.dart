@@ -1,6 +1,8 @@
 /// A player's recent standard-chess games, filterable by time class.
 library;
 
+import 'package:chessground/chessground.dart';
+import 'package:dartchess/dartchess.dart' show PieceKind;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +12,8 @@ import '../../chesscom/models.dart';
 import '../../data/repositories/archive_repository.dart';
 import '../../providers.dart';
 import '../format.dart';
+import '../theme/app_theme.dart';
+import '../widgets/fade_rise.dart';
 import 'older_games.dart';
 
 class GamesScreen extends ConsumerStatefulWidget {
@@ -24,6 +28,9 @@ class GamesScreen extends ConsumerStatefulWidget {
 class _GamesScreenState extends ConsumerState<GamesScreen> {
   /// null = all time classes.
   TimeClass? _filter;
+
+  /// Rows that have played their entrance (only the first screenful does).
+  final _entered = <int>{};
 
   @override
   Widget build(BuildContext context) {
@@ -51,11 +58,11 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
         child: switch (state) {
           AsyncData(:final value) => _list(value),
           AsyncError(:final error) => _message(
-              error is UserNotFound
-                  ? 'No chess.com player is called "${widget.username}".'
-                  : "Couldn't reach chess.com. Check your connection and "
+            error is UserNotFound
+                ? 'No chess.com player is called "${widget.username}".'
+                : "Couldn't reach chess.com. Check your connection and "
                       'pull down to try again.',
-            ),
+          ),
           _ => const Center(child: CircularProgressIndicator()),
         },
       ),
@@ -70,14 +77,14 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
   }
 
   Widget _message(String text) => ListView(
-        // A scrollable child keeps pull-to-refresh working on errors.
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(32),
-            child: Text(text, textAlign: TextAlign.center),
-          ),
-        ],
-      );
+    // A scrollable child keeps pull-to-refresh working on errors.
+    children: [
+      Padding(
+        padding: const EdgeInsets.all(32),
+        child: Text(text, textAlign: TextAlign.center),
+      ),
+    ],
+  );
 
   Widget _list(RecentGames recent) {
     final analysed = ref.watch(completeAnalysesProvider).value ?? const {};
@@ -92,14 +99,15 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
           SliverToBoxAdapter(
             child: MaterialBanner(
               content: const Text(
-                  "Offline: showing saved games. Pull down to refresh."),
+                "Offline: showing saved games. Pull down to refresh.",
+              ),
               actions: [const SizedBox.shrink()],
             ),
           ),
         SliverToBoxAdapter(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Row(
               children: [
                 _chip('All', null),
@@ -111,17 +119,23 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
         ),
         if (games.isEmpty)
           SliverToBoxAdapter(
-            child: _message(recent.games.isEmpty
-                ? 'No finished standard chess games in the last month or two.'
-                : 'No games of this kind.'),
+            child: _message(
+              recent.games.isEmpty
+                  ? 'No finished standard chess games in the last month or two.'
+                  : 'No games of this kind.',
+            ),
           )
         else
           SliverList.builder(
             itemCount: games.length,
-            itemBuilder: (context, i) => GameTile(
-              game: games[i],
-              username: widget.username,
-              analysed: analysed.contains(games[i].id),
+            itemBuilder: (context, i) => FadeRise(
+              index: i,
+              animate: i < 8 && _entered.add(i),
+              child: GameTile(
+                game: games[i],
+                username: widget.username,
+                analysed: analysed.contains(games[i].id),
+              ),
             ),
           ),
       ],
@@ -129,13 +143,16 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
   }
 
   Widget _chip(String label, TimeClass? value) => Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: ChoiceChip(
-          label: Text(label),
-          selected: _filter == value,
-          onSelected: (_) => setState(() => _filter = value),
-        ),
-      );
+    padding: const EdgeInsets.only(right: 8),
+    child: ChoiceChip(
+      label: Text(label),
+      selected: _filter == value,
+      onSelected: (_) => setState(() {
+        _filter = value;
+        _entered.clear();
+      }),
+    ),
+  );
 }
 
 class GameTile extends StatelessWidget {
@@ -152,14 +169,14 @@ class GameTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     final asWhite = game.playedWhite(username);
     final me = asWhite ? game.white : game.black;
     final opp = asWhite ? game.black : game.white;
-    final scheme = Theme.of(context).colorScheme;
-    final (letter, colour) = switch (me.outcome) {
-      Outcome.win => ('W', Colors.green.shade700),
-      Outcome.loss => ('L', scheme.error),
-      Outcome.draw => ('D', scheme.outline),
+    final (mark, colour, result) = switch (me.outcome) {
+      Outcome.win => ('+', AppColors.positive, 'Won'),
+      Outcome.loss => ('−', AppColors.negative, 'Lost'),
+      Outcome.draw => ('=', AppColors.textMuted, 'Drawn'),
     };
     final details = [
       timeClassName(game.timeClass),
@@ -167,37 +184,105 @@ class GameTile extends StatelessWidget {
       formatDate(game.endTime),
     ].join(' · ');
 
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: colour,
-        foregroundColor: Colors.white,
-        child: Text(letter),
-      ),
-      title: Text('vs ${opp.username} (${opp.rating})'),
-      subtitle: Text(
-        [details, if (game.openingName != null) game.openingName!].join('\n'),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      isThreeLine: game.openingName != null,
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.circle,
-            size: 14,
-            color: asWhite ? Colors.white : Colors.black87,
-            semanticLabel: asWhite ? 'Played White' : 'Played Black',
-            shadows: const [Shadow(blurRadius: 1)],
-          ),
-          if (analysed) ...[
-            const SizedBox(height: 6),
-            Icon(Icons.insights, size: 18, color: scheme.primary,
-                semanticLabel: 'Analysed'),
-          ],
-        ],
-      ),
+    return InkWell(
       onTap: () => context.push('/review/${game.id}', extra: (game, username)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              label: result,
+              child: Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colour.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: ExcludeSemantics(
+                  child: Text(
+                    mark,
+                    style: text.titleMedium?.copyWith(color: colour, height: 1),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'vs ${opp.username}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.titleSmall,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${opp.rating}',
+                        style: text.bodySmall?.copyWith(
+                          color: AppColors.textMuted,
+                          fontFeatures: tabular,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(details, style: text.bodySmall),
+                  if (game.openingName != null)
+                    Text(
+                      game.openingName!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall?.copyWith(
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                // The user's side, as a king from the board's piece set on
+                // a light square, so both kings read on the dark page.
+                Container(
+                  width: 24,
+                  height: 24,
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: AppColors.evalLight,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Image(
+                    image: PieceSet.cburnettAssets[asWhite
+                        ? PieceKind.whiteKing
+                        : PieceKind.blackKing]!,
+                    semanticLabel: asWhite ? 'Played White' : 'Played Black',
+                  ),
+                ),
+                if (analysed) ...[
+                  const SizedBox(height: 12),
+                  const Icon(
+                    Icons.insights_rounded,
+                    size: 16,
+                    color: AppColors.accent,
+                    semanticLabel: 'Reviewed',
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -1,10 +1,10 @@
 /// The evaluation graph: White's share of the game over time, with dots
-/// for notable moves. Tap or drag to jump to a position.
+/// for notable moves and the orange position marker. Tap or drag to jump.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'eval_bar.dart';
+import '../theme/app_theme.dart';
 
 class EvalGraph extends StatelessWidget {
   const EvalGraph({
@@ -13,7 +13,7 @@ class EvalGraph extends StatelessWidget {
     required this.markers,
     required this.current,
     required this.onSelect,
-    this.height = 56,
+    this.height = 64,
   });
 
   /// White's expected points at each position; null where not evaluated.
@@ -27,51 +27,62 @@ class EvalGraph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
-    return LayoutBuilder(builder: (context, c) {
-      final width = c.maxWidth;
-      int indexAt(double dx) {
-        final n = whiteWins.length;
-        if (n <= 1 || width <= 0) return 0;
-        return (dx / width * (n - 1)).round().clamp(0, n - 1);
-      }
+    return LayoutBuilder(
+      builder: (context, c) {
+        final width = c.maxWidth;
+        int indexAt(double dx) {
+          final n = whiteWins.length;
+          if (n <= 1 || width <= 0) return 0;
+          return (dx / width * (n - 1)).round().clamp(0, n - 1);
+        }
 
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (d) => onSelect(indexAt(d.localPosition.dx)),
-        onHorizontalDragUpdate: (d) => onSelect(indexAt(d.localPosition.dx)),
-        child: Semantics(
-          label: 'Evaluation graph',
-          child: CustomPaint(
-            size: Size(width, height),
-            painter: _GraphPainter(whiteWins, markers, current, accent),
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (d) => onSelect(indexAt(d.localPosition.dx)),
+          onHorizontalDragUpdate: (d) => onSelect(indexAt(d.localPosition.dx)),
+          child: Semantics(
+            label: 'Evaluation graph',
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              // The marker glides to the selected position.
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: current.toDouble()),
+                duration: AppDurations.swap,
+                curve: appCurve,
+                builder: (context, cursor, _) => CustomPaint(
+                  size: Size(width, height),
+                  painter: _GraphPainter(whiteWins, markers, cursor),
+                ),
+              ),
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 }
 
 class _GraphPainter extends CustomPainter {
-  _GraphPainter(this.wins, this.markers, this.current, this.accent);
+  _GraphPainter(this.wins, this.markers, this.cursor);
 
   final List<double?> wins;
   final Map<int, Color> markers;
-  final int current;
-  final Color accent;
+  final double cursor;
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
-    canvas.drawRect(Offset.zero & size, Paint()..color = evalDark);
+    canvas.drawRect(Offset.zero & size, Paint()..color = AppColors.evalDark);
     final n = wins.length;
     if (n == 0) return;
-    double x(int i) => n == 1 ? 0 : w * i / (n - 1);
+    double x(num i) => n == 1 ? 0 : w * i / (n - 1);
 
-    // Unevaluated positions repeat the last known value.
+    // Unevaluated positions repeat the last known value; a little headroom
+    // keeps decided games off the very edge.
     var last = 0.5;
+    double y(double win) => 2 + (h - 4) * (1 - win);
     final points = [
-      for (var i = 0; i < n; i++) Offset(x(i), h * (1 - (last = wins[i] ?? last))),
+      for (var i = 0; i < n; i++) Offset(x(i), y(last = wins[i] ?? last)),
     ];
     final area = Path()..moveTo(0, h);
     for (final p in points) {
@@ -80,26 +91,29 @@ class _GraphPainter extends CustomPainter {
     area
       ..lineTo(points.last.dx, h)
       ..close();
-    canvas.drawPath(area, Paint()..color = evalLight);
-    canvas.drawLine(Offset(0, h / 2), Offset(w, h / 2),
-        Paint()..color = const Color(0x80808080));
+    canvas.drawPath(area, Paint()..color = AppColors.evalLight);
+    canvas.drawLine(
+      Offset(0, h / 2),
+      Offset(w, h / 2),
+      Paint()..color = const Color(0x40808080),
+    );
 
-    final cx = x(current.clamp(0, n - 1));
-    canvas.drawLine(Offset(cx, 0), Offset(cx, h),
-        Paint()
-          ..color = accent
-          ..strokeWidth = 2);
+    final cx = x(cursor.clamp(0, n - 1));
+    canvas.drawLine(
+      Offset(cx, 0),
+      Offset(cx, h),
+      Paint()
+        ..color = AppColors.accent
+        ..strokeWidth = 2,
+    );
     for (final e in markers.entries) {
       if (e.key < 0 || e.key >= n) continue;
-      canvas.drawCircle(points[e.key], 4, Paint()..color = evalDark);
-      canvas.drawCircle(points[e.key], 3, Paint()..color = e.value);
+      canvas.drawCircle(points[e.key], 4.5, Paint()..color = AppColors.page);
+      canvas.drawCircle(points[e.key], 3.5, Paint()..color = e.value);
     }
   }
 
   @override
   bool shouldRepaint(_GraphPainter old) =>
-      old.wins != wins ||
-      old.markers != markers ||
-      old.current != current ||
-      old.accent != accent;
+      old.wins != wins || old.markers != markers || old.cursor != cursor;
 }

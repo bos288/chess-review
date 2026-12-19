@@ -9,6 +9,7 @@ import 'ui/home/home_screen.dart';
 import 'ui/review/review_screen.dart';
 import 'ui/settings/about_screen.dart';
 import 'ui/settings/settings_screen.dart';
+import 'ui/theme/app_theme.dart';
 
 final _router = GoRouter(
   routes: [
@@ -27,8 +28,10 @@ final _router = GoRouter(
       path: '/games/:username/:year/:month',
       builder: (_, state) => MonthGamesScreen(
         username: state.pathParameters['username']!,
-        month: ArchiveMonth(int.parse(state.pathParameters['year']!),
-            int.parse(state.pathParameters['month']!)),
+        month: ArchiveMonth(
+          int.parse(state.pathParameters['year']!),
+          int.parse(state.pathParameters['month']!),
+        ),
       ),
     ),
     GoRoute(
@@ -54,13 +57,10 @@ class ChessReviewApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      // Placeholder name and colours until M10.
+      // Placeholder name until M10. One dark theme: graphite and orange.
       title: 'Chess Review',
-      theme: ThemeData(colorSchemeSeed: const Color(0xFF3B6EA8)),
-      darkTheme: ThemeData(
-        colorSchemeSeed: const Color(0xFF3B6EA8),
-        brightness: Brightness.dark,
-      ),
+      theme: buildAppTheme(),
+      themeMode: ThemeMode.dark,
       routerConfig: _router,
     );
   }
