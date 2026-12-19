@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import 'chesscom/chesscom_api.dart';
+import 'chesscom/models.dart';
 import 'data/database.dart';
 import 'analysis/game_analyzer.dart';
 import 'analysis/openings.dart';
@@ -73,3 +74,18 @@ final positionEvalsProvider =
 final openingBookProvider = FutureProvider<OpeningBook>((ref) async =>
     OpeningBook.parse(
         await rootBundle.loadString('assets/openings/openings.tsv')));
+
+/// The months a player has games in, newest first.
+final archiveMonthsProvider =
+    FutureProvider.autoDispose.family<List<ArchiveMonth>, String>(
+  (ref, username) => ref.watch(archiveRepositoryProvider).months(username),
+  retry: (_, _) => null,
+);
+
+/// One month of a player's standard games, newest first.
+final monthGamesProvider = FutureProvider.autoDispose
+    .family<List<ChessComGame>, (String, ArchiveMonth)>(
+  (ref, key) =>
+      ref.watch(archiveRepositoryProvider).monthGames(key.$1, key.$2),
+  retry: (_, _) => null,
+);

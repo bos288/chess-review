@@ -33,8 +33,16 @@ class SummaryCard extends StatelessWidget {
     TableRow row(Widget label, String white, String black, {TextStyle? style}) =>
         TableRow(children: [
           Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: label),
-          Text(white, textAlign: TextAlign.end, style: style ?? figures),
-          Text(black, textAlign: TextAlign.end, style: style ?? figures),
+          Text(white,
+              textAlign: TextAlign.end,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style ?? figures),
+          Text(black,
+              textAlign: TextAlign.end,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style ?? figures),
         ]);
 
     return Card(

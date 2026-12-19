@@ -10,6 +10,7 @@ import '../../chesscom/models.dart';
 import '../../data/repositories/archive_repository.dart';
 import '../../providers.dart';
 import '../format.dart';
+import 'older_games.dart';
 
 class GamesScreen extends ConsumerStatefulWidget {
   const GamesScreen({super.key, required this.username});
@@ -30,7 +31,21 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
     final state = ref.watch(provider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.username)),
+      appBar: AppBar(
+        title: Text(widget.username),
+        actions: [
+          IconButton(
+            tooltip: 'Older games',
+            icon: const Icon(Icons.calendar_month),
+            onPressed: () => context.push('/games/${widget.username}/months'),
+          ),
+          IconButton(
+            tooltip: 'Find a game by link',
+            icon: const Icon(Icons.link),
+            onPressed: _findByLink,
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(provider.future),
         child: switch (state) {
@@ -45,6 +60,13 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
         },
       ),
     );
+  }
+
+  Future<void> _findByLink() async {
+    final game = await showFindGameDialog(context, widget.username);
+    if (game != null && mounted) {
+      await context.push('/review/${game.id}', extra: (game, widget.username));
+    }
   }
 
   Widget _message(String text) => ListView(

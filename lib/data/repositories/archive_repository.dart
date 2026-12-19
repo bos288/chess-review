@@ -8,6 +8,7 @@ library;
 import 'package:drift/drift.dart';
 
 import '../../chesscom/chesscom_api.dart';
+import '../../chesscom/game_link.dart';
 import '../../chesscom/models.dart';
 import '../database.dart';
 
@@ -22,6 +23,26 @@ class RecentGames {
 
   /// True if chess.com couldn't be reached and only cached games are shown.
   final bool offline;
+}
+
+/// Progress of [ArchiveRepository.findGame].
+class GameSearch {
+  const GameSearch({
+    required this.checked,
+    required this.total,
+    this.month,
+    this.found,
+    this.done = false,
+  });
+
+  /// Months searched so far, out of [total].
+  final int checked;
+  final int total;
+
+  /// The month being searched (or where the game was found).
+  final ArchiveMonth? month;
+  final ChessComGame? found;
+  final bool done;
 }
 
 class ArchiveRepository {
@@ -57,6 +78,31 @@ class ArchiveRepository {
       games.addAll(await monthGames(user, months[months.length - 2]));
     }
     return RecentGames(games: games, offline: false);
+  }
+
+  /// The months the player has games in, newest first (one request).
+  /// Throws [UserNotFound] for unknown users.
+  Future<List<ArchiveMonth>> months(String username) async =>
+      (await _api.archives(username.trim().toLowerCase())).reversed.toList();
+
+  /// Looks for the game behind [link] in the player's archives, newest month
+  /// first, one month at a time; finished months already cached cost no
+  /// request. Yields progress, and finally either the game or, if no month
+  /// has it, a result with `found == null`. Cancel by cancelling the
+  /// subscription: the search stops before the next month.
+  Stream<GameSearch> findGame(String username, GameLink link) async* {
+    final all = await months(username);
+    for (var i = 0; i < all.length; i++) {
+      yield GameSearch(checked: i, total: all.length, month: all[i]);
+      for (final g in await monthGames(username, all[i])) {
+        if (g.id == link.id && g.url.contains('/${link.kind}/')) {
+          yield GameSearch(
+              checked: i + 1, total: all.length, month: all[i], found: g, done: true);
+          return;
+        }
+      }
+    }
+    yield GameSearch(checked: all.length, total: all.length, done: true);
   }
 
   /// Standard-chess games of one month, newest first.

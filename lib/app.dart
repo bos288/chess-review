@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'chesscom/models.dart';
 import 'ui/debug/engine_debug_screen.dart';
 import 'ui/games/games_screen.dart';
+import 'ui/games/older_games.dart';
 import 'ui/home/home_screen.dart';
 import 'ui/review/review_screen.dart';
 
@@ -14,6 +15,19 @@ final _router = GoRouter(
       path: '/games/:username',
       builder: (_, state) =>
           GamesScreen(username: state.pathParameters['username']!),
+    ),
+    GoRoute(
+      path: '/games/:username/months',
+      builder: (_, state) =>
+          MonthsScreen(username: state.pathParameters['username']!),
+    ),
+    GoRoute(
+      path: '/games/:username/:year/:month',
+      builder: (_, state) => MonthGamesScreen(
+        username: state.pathParameters['username']!,
+        month: ArchiveMonth(int.parse(state.pathParameters['year']!),
+            int.parse(state.pathParameters['month']!)),
+      ),
     ),
     GoRoute(
       // The game is passed in `extra` as (ChessComGame, username).

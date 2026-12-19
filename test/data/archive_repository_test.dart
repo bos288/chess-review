@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:chess_review/chesscom/chesscom_api.dart';
+import 'package:chess_review/chesscom/game_link.dart';
 import 'package:chess_review/data/database.dart';
 import 'package:chess_review/data/repositories/archive_repository.dart';
 import 'package:drift/native.dart';
@@ -117,5 +119,59 @@ void main() {
     expect(await users.recentUsers(), ['bob', 'Alice']);
     await users.rememberUser('ALICE');
     expect(await users.recentUsers(), ['ALICE', 'bob']);
+  });
+
+  group('older games', () {
+    const oct = '/pub/player/abc/games/2026/10';
+    setUp(() {
+      routes[archives] = () => http.Response(
+          archiveList(['2026/10', '2026/11', '2026/12']), 200);
+      routes[oct] = () => http.Response(monthBody(2, startId: 100), 200);
+      routes[nov] = () => http.Response(monthBody(2, startId: 200), 200);
+      routes[dec] = () => http.Response(monthBody(2, startId: 300), 200);
+    });
+
+    test('months, newest first', () async {
+      final months = await repo.months('ABC');
+      expect([for (final m in months) m.path], ['2026/12', '2026/11', '2026/10']);
+    });
+
+    test('a pasted link is found by scanning back month by month', () async {
+      const link = GameLink(kind: 'live', id: '101');
+      final events = await repo.findGame('abc', link).toList();
+      expect(events.last.found?.id, '101');
+      expect(events.last.month?.path, '2026/10');
+      expect(requested, [archives, dec, nov, oct]);
+
+      // Again: finished months now come from the cache; only the current
+      // month (and the archive list) are fetched.
+      requested.clear();
+      final again = await repo.findGame('abc', link).toList();
+      expect(again.last.found?.id, '101');
+      expect(requested, [archives, dec]);
+    });
+
+    test('a game that is not there, or of the other kind', () async {
+      final missing =
+          await repo.findGame('abc', const GameLink(kind: 'live', id: '999')).toList();
+      expect(missing.last.done, isTrue);
+      expect(missing.last.found, isNull);
+      expect(missing.last.checked, 3);
+      final daily =
+          await repo.findGame('abc', const GameLink(kind: 'daily', id: '301')).toList();
+      expect(daily.last.found, isNull);
+    });
+
+    test('cancelling stops the search before the next month', () async {
+      late StreamSubscription<GameSearch> sub;
+      sub = repo
+          .findGame('abc', const GameLink(kind: 'live', id: '101'))
+          .listen((e) {
+        if (e.month?.path == '2026/12') unawaited(sub.cancel());
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(requested, isNot(contains(nov)));
+      expect(requested, isNot(contains(oct)));
+    });
   });
 }
