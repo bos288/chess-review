@@ -1,0 +1,45 @@
+/// App-wide Riverpod providers. Tests override [databaseProvider] and
+/// [httpClientProvider] with in-memory and mock versions.
+library;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+
+import 'chesscom/chesscom_api.dart';
+import 'data/database.dart';
+import 'data/repositories/archive_repository.dart';
+
+final databaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase();
+  ref.onDispose(db.close);
+  return db;
+});
+
+final httpClientProvider = Provider<http.Client>((ref) {
+  final client = http.Client();
+  ref.onDispose(client.close);
+  return client;
+});
+
+final chessComApiProvider =
+    Provider((ref) => ChessComApi(ref.watch(httpClientProvider)));
+
+final archiveRepositoryProvider = Provider(
+  (ref) => ArchiveRepository(
+    ref.watch(databaseProvider),
+    ref.watch(chessComApiProvider),
+  ),
+);
+
+final recentUsersProvider = FutureProvider.autoDispose<List<String>>(
+  (ref) => ref.watch(archiveRepositoryProvider).recentUsers(),
+);
+
+final recentGamesProvider =
+    FutureProvider.autoDispose.family<RecentGames, String>(
+  (ref, username) => ref.watch(archiveRepositoryProvider).recentGames(username),
+  // Riverpod retries failed providers by default. Not here: an unknown user
+  // stays unknown, ChessComApi already retries rate limits, and network
+  // failures fall back to the cache. The user retries by pulling down.
+  retry: (_, _) => null,
+);

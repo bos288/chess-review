@@ -1,0 +1,135 @@
+/// chess.com games, served from the local cache where possible.
+///
+/// Rules (CLAUDE.md): a finished month never changes, so once cached it is
+/// never fetched again; the current month is always re-fetched. Only
+/// standard chess is returned.
+library;
+
+import 'package:drift/drift.dart';
+
+import '../../chesscom/chesscom_api.dart';
+import '../../chesscom/models.dart';
+import '../database.dart';
+
+/// The home screen tops up with the previous month below this many games.
+const recentGamesMinimum = 20;
+
+class RecentGames {
+  const RecentGames({required this.games, required this.offline});
+
+  /// Standard-chess games, newest first.
+  final List<ChessComGame> games;
+
+  /// True if chess.com couldn't be reached and only cached games are shown.
+  final bool offline;
+}
+
+class ArchiveRepository {
+  ArchiveRepository(this._db, this._api, {DateTime Function()? clock})
+      : _now = clock ?? DateTime.now;
+
+  final AppDatabase _db;
+  final ChessComApi _api;
+  final DateTime Function() _now;
+
+  /// The player's most recent games: their newest archive month, plus the
+  /// month before if the newest has fewer than [recentGamesMinimum] games.
+  ///
+  /// Throws [UserNotFound] for unknown users. Other network errors fall back
+  /// to whatever is cached, and rethrow only if nothing is.
+  Future<RecentGames> recentGames(String username) async {
+    final user = username.trim().toLowerCase();
+    List<ArchiveMonth> months;
+    try {
+      months = await _api.archives(user);
+    } on UserNotFound {
+      rethrow;
+    } catch (_) {
+      final cached = await _cachedRecent(user);
+      if (cached.isEmpty) rethrow;
+      return RecentGames(games: cached, offline: true);
+    }
+    if (months.isEmpty) return const RecentGames(games: [], offline: false);
+
+    final newest = months.last;
+    final games = [...await monthGames(user, newest)];
+    if (games.length < recentGamesMinimum && months.length > 1) {
+      games.addAll(await monthGames(user, months[months.length - 2]));
+    }
+    return RecentGames(games: games, offline: false);
+  }
+
+  /// Standard-chess games of one month, newest first.
+  Future<List<ChessComGame>> monthGames(String username, ArchiveMonth m) async {
+    final user = username.trim().toLowerCase();
+    final row = await (_db.select(_db.archives)
+          ..where((a) =>
+              a.username.equals(user) &
+              a.year.equals(m.year) &
+              a.month.equals(m.month)))
+        .getSingleOrNull();
+
+    final now = _now();
+    if (row != null && row.complete) {
+      await _touch(user, m, now);
+      return _standard(row.json);
+    }
+
+    final (_, raw) = await _api.monthGames(user, m);
+    await _db.into(_db.archives).insertOnConflictUpdate(ArchivesCompanion.insert(
+          username: user,
+          year: m.year,
+          month: m.month,
+          json: raw,
+          complete: m.isComplete(now.toUtc()),
+          fetchedAt: now,
+          lastUsedAt: now,
+          sizeBytes: raw.length,
+        ));
+    return _standard(raw);
+  }
+
+  /// Usernames looked up before, most recent first.
+  Future<List<String>> recentUsers({int limit = 8}) async {
+    final rows = await (_db.select(_db.recentUsers)
+          ..orderBy([(u) => OrderingTerm.desc(u.lastUsedAt)])
+          ..limit(limit))
+        .get();
+    return [for (final r in rows) r.displayName];
+  }
+
+  Future<void> rememberUser(String username) =>
+      _db.into(_db.recentUsers).insertOnConflictUpdate(RecentUsersCompanion.insert(
+            username: username.trim().toLowerCase(),
+            displayName: username.trim(),
+            lastUsedAt: _now(),
+          ));
+
+  Future<void> forgetUser(String username) =>
+      (_db.delete(_db.recentUsers)
+            ..where((u) => u.username.equals(username.trim().toLowerCase())))
+          .go();
+
+  Future<List<ChessComGame>> _cachedRecent(String user) async {
+    final rows = await (_db.select(_db.archives)
+          ..where((a) => a.username.equals(user))
+          ..orderBy([
+            (a) => OrderingTerm.desc(a.year),
+            (a) => OrderingTerm.desc(a.month),
+          ])
+          ..limit(2))
+        .get();
+    return [for (final r in rows) ..._standard(r.json)];
+  }
+
+  Future<void> _touch(String user, ArchiveMonth m, DateTime now) =>
+      (_db.update(_db.archives)
+            ..where((a) =>
+                a.username.equals(user) &
+                a.year.equals(m.year) &
+                a.month.equals(m.month)))
+          .write(ArchivesCompanion(lastUsedAt: Value(now)));
+
+  static List<ChessComGame> _standard(String raw) =>
+      parseMonthGames(raw).where((g) => g.isStandardChess).toList();
+}
