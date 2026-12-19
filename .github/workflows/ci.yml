@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - uses: actions/cache@v4
+        with:
+          path: assets/nnue
+          key: nnue-${{ hashFiles('tool/fetch_nnue.dart') }}
+      - run: dart run tool/fetch_nnue.dart
+      - run: flutter build apk --debug
+
+  ios:
+    # No signing until the Apple Developer account exists (see CLAUDE.md).
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - uses: actions/cache@v4
+        with:
+          path: assets/nnue
+          key: nnue-${{ hashFiles('tool/fetch_nnue.dart') }}
+      - run: dart run tool/fetch_nnue.dart
+      - run: flutter build ios --no-codesign

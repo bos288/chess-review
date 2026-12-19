@@ -1,0 +1,73 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Commands
+
+The Flutter SDK is at `C:\Users\bobby\dev\flutter`, and the Android SDK at `%LOCALAPPDATA%\Android\Sdk`. Gradle uses Android Studio's JBR (`JAVA_HOME`). The system Java 8 is too old. In Bash, if `flutter` isn't on PATH, prefix with `export PATH="/c/Users/bobby/dev/flutter/bin:$PATH"`.
+
+- `flutter pub get` installs dependencies. `dart run tool/fetch_nnue.dart` downloads the ~98 MB Stockfish network into `assets/nnue/`. It isn't in git, and the app won't build without it.
+- `dart run build_runner build --delete-conflicting-outputs` regenerates drift code (once the database exists).
+- `flutter analyze` lints. `flutter test` runs all tests. `flutter test test/engine/uci_parser_test.dart` runs one file. `flutter test --plain-name "stop cancels"` runs tests by name.
+- `flutter emulators --launch pixel_api35` (an x86_64 AVD), then `flutter run`. `flutter build apk --release` builds an arm64-only release.
+- Material comes from `package:material_ui/material_ui.dart`. `package:flutter/material.dart` is deprecated in this Flutter version.
+
+## Plan
+
+The milestone plan (M0–M10) is in `C:\Users\bobby\.claude\plans\snoopy-swimming-tiger-of-b847aa9e-6baf-483a-91da-8e8e19c0397f.md`. The design decisions below come from the design interview of 2026-12-18.
+
+## What this app is
+
+A Flutter app for Android and iOS that analyses **finished** chess.com games **on the device** with Stockfish, and presents the analysis as a review similar to chess.com's Game Review. The user enters a chess.com username, picks a game, and gets an evaluation, a label and an eval bar for each move, plus a summary.
+
+## Settled decisions
+
+### Licence and distribution
+- **GPLv3, public repository**, because Stockfish is GPL. Every dependency and asset must be GPL-compatible. This is required to publish on the Play Store and the App Store.
+- Never copy chess.com's name, logo, icons, colour scheme, board or piece artwork. Apple guideline 4.1 ("Copycats") and Google Play's impersonation policy would get the app rejected. **The layout follows chess.com's Game Review** (eval bar beside the board, eval graph, labelled move list, summary). Colours, label icons, the app name and the board all have to be our own. Use an open-licensed piece set (for example cburnett).
+
+### Engine
+- Stockfish runs **only on the device**. There is no server, no cloud engine and no online explorer. The only network calls go to the chess.com public API.
+- The engine is **Stockfish 19 via `multistockfish`** (`lib/engine/uci_engine.dart` is the only code that talks to it). SF19 uses a **single NNUE network** (`nn-1a298aa575a0.nnue`, ~98 MB), bundled as an asset and copied to the support directory on first launch (`nnue_installer.dart`). The app is therefore about 115–120 MB, which was accepted. Only one engine per flavor can be live at a time.
+- Use a **fixed node budget for each position**, not a time limit. That makes results deterministic and cacheable, and slow phones give the same quality, just more slowly. Default to the "standard" level: about chess.com quality, roughly depth 18, about 1 minute per game on a mid-range Android phone. Make the budget a tunable constant.
+- Threads = 2 by default (up to 4 on phones with 8 or more cores). Hash = 64 MB. Run the engine off the UI thread.
+- **Two passes.** Pass 1 runs single-PV on every position. Pass 2 re-runs with `MultiPV 2` only on positions where the player found the best move and the position was undecided (win probability between about 10% and 90%). Pass 2 is needed to detect *great* and *brilliant*.
+- Stream results to the UI as each position completes. Pause analysis when the app goes to the background and resume it from the last completed position. Keep the screen awake while analysing.
+- Supported devices: Android arm64 only, minimum Android 8 (API 26); iOS 15 or later. Release builds are filtered to arm64 in `android/app/build.gradle.kts`. Debug builds keep x86_64 (an unoptimised engine build), so the emulator works but its speed means nothing.
+- The application ID `com.example.chess_review` is a placeholder. Change it before the first store upload.
+
+### Move classification
+- Classify moves by the **drop in win probability** ("expected points"), not centipawn loss. Use chess.com's published approximate thresholds: best 0, excellent ≤0.02, good 0.02–0.05, inaccuracy 0.05–0.10, mistake 0.10–0.20, blunder ≥0.20.
+- Use the full chess.com label set: brilliant, great, best, excellent, good, book, inaccuracy, mistake, missed win, blunder.
+- **A blunder must also lose material or allow a forced mate.** This is chess.com's published rule.
+- **Great:** the played move is best, and the second-best move (from pass 2) loses at least about 0.15 win probability.
+- **Brilliant:** the played move is best or excellent, it leaves material that the opponent can profitably capture (checked with exchange analysis on the affected squares), the player's win probability before the move was below about 0.90, and after the move it's at least about 0.50.
+- Base the classifier on **WintrChess's** GPL-3.0 classification logic (github.com/WintrCat/wintrchess). Confirm its licence and attribute it. Keep all thresholds as named constants.
+- **Book:** use the bundled **lichess-org/chess-openings** dataset (CC0), converted at build time into a position set. Look moves up by the resulting position so transpositions are handled. The same data supplies the opening names.
+- **Summary:** each player's accuracy, using **Lichess's published accuracy formula**, plus label counts. **No estimated game rating**, since there's no credible model for it. Revisit only with measured data.
+
+### chess.com data
+- Published-Data API: `/pub/player/{username}/games/archives` and `/pub/player/{username}/games/{YYYY}/{MM}`. The username must be lowercase. Send a descriptive `User-Agent` and fetch archives one at a time. There is **no endpoint for fetching a single game by ID**, and unofficial endpoints must not be used.
+- **Home screen:** the most recent games (the current month, plus the previous month if the current one has few games).
+- **Finding older games:** a month picker with an opponent filter, and "paste game link", which scans monthly archives backwards with progress and a cancel button.
+- Standard chess only (`rules == "chess"`). Exclude chess960 and other variants. Include all time classes, with a filter.
+- Past-month archives never change and are cached. The current month is always re-fetched.
+
+### Persistence
+- SQLite via `drift`. **Store the raw engine output** for each position (score or mate, best move, main line, and for pass-2 positions the second-best move and its score), together with the engine version, network file and node budget. **Labels, accuracy and counts are computed when a game is opened, not stored**, so changing a threshold needs no re-analysis.
+- If the engine, network or node budget changes, mark old analyses as stale and offer re-analysis. Never force it.
+- Save partial analyses position by position, so analysis resumes after a pause or crash.
+- **Storage limit:** 200 MB by default, configurable. Remove least-recently-used items first, cached archives before analyses. Starred games and in-progress analyses are never removed. A game's record is stored with its analysis.
+
+### Review screen (first version)
+- Board (flippable, from the searched user's side), eval bar (shows "M3"-style mate scores), an eval graph you can tap with label-coloured markers, a move list with label icons, the current move's label and its evaluation before and after, a best-move arrow when the played move wasn't best, the engine's main line, "next mistake" and "next blunder" buttons, and the summary.
+- **Left for later:** free exploration with a live engine (the first feature after launch), "retry mistake", and coach-style text explanations.
+
+### Calibration and testing
+- Keep a small reference set (5–10 of the user's games, with chess.com's Game Review labels and accuracies entered by hand) in the repo, plus an automated test that compares our output with it. **Never scrape chess.com.**
+- Matching chess.com's *brilliant* exactly isn't realistic (even the best free tools catch only about half). Prioritise how close blunder, mistake, inaccuracy and accuracy results are.
+
+## Development environment
+- The developer works on **Windows** and is new to Flutter. Day-to-day work happens in the Android emulator.
+- Performance baseline: **a mid-range Android phone.** Tune the node budget and threads so a game takes about 1 minute *on that phone*, not on a flagship.
+- iOS: **there's no paid Apple Developer account yet** (it's put off until about a month before the iOS release). Until then, GitHub Actions macOS runners do an **unsigned** iOS build (`flutter build ios --no-codesign`) so the iOS version keeps compiling. Real-device checks go onto the iPhone 15 from an occasionally available Mac using a free Apple ID; those installs expire after 7 days. TestFlight and CI uploads come once the account exists.

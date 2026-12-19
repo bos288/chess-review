@@ -1,0 +1,35 @@
+# chess_review (working title)
+
+A Flutter app for Android and iOS that reviews your finished chess.com games
+with Stockfish **running on your phone**. There's no server and no cloud
+engine: the only network requests go to chess.com's public API, to fetch the
+games.
+
+Enter a chess.com username, pick a game, and get an evaluation, an eval bar
+and a label (best, mistake, blunder…) for every move, plus each player's
+accuracy.
+
+Not affiliated with or endorsed by Chess.com.
+
+## Building
+
+Requirements: the Flutter stable SDK and the Android SDK. iOS builds also
+need macOS with Xcode.
+
+```sh
+flutter pub get
+dart run tool/fetch_nnue.dart   # downloads the ~98 MB Stockfish network (not in git)
+flutter run
+```
+
+## Licence
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+This app includes:
+- [Stockfish](https://stockfishchess.org) (GPL-3.0), via
+  [multistockfish](https://github.com/lichess-org/dart-multistockfish)
+  (GPL-3.0)
+- [dartchess](https://github.com/lichess-org/dartchess) and
+  [chessground](https://github.com/lichess-org/flutter-chessground)
+  (GPL-3.0)
