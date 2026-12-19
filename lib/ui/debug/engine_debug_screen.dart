@@ -55,7 +55,13 @@ class _EngineDebugScreenState extends State<EngineDebugScreen> {
     return _engine = engine;
   }
 
+  int _runs = 0;
+
   Future<void> _run() async {
+    // The disabled button only takes effect after the next frame, so a second
+    // tap before then must not start a second search.
+    if (_busy) return;
+    final run = ++_runs;
     setState(() => _busy = true);
     try {
       final fen = _fen.text.trim();
@@ -77,7 +83,7 @@ class _EngineDebugScreenState extends State<EngineDebugScreen> {
         san.add(s);
         pos = next;
       }
-      _say('score ${line.score} (side to move) · depth ${line.depth} · '
+      _say('#$run · score ${line.score} (side to move) · depth ${line.depth} · '
           '${r.nodes} nodes · ${r.elapsed.inMilliseconds} ms · '
           '${r.nps ~/ 1000} knps\n'
           'best ${r.bestMove} · ${san.join(' ')}');
