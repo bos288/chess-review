@@ -46,8 +46,12 @@ class GameSearch {
 }
 
 class ArchiveRepository {
-  ArchiveRepository(this._db, this._api, {DateTime Function()? clock})
+  ArchiveRepository(this._db, this._api,
+      {DateTime Function()? clock, this.afterWrite})
       : _now = clock ?? DateTime.now;
+
+  /// Called after a month is saved (the storage limit check).
+  final Future<void> Function()? afterWrite;
 
   final AppDatabase _db;
   final ChessComApi _api;
@@ -132,6 +136,7 @@ class ArchiveRepository {
           lastUsedAt: now,
           sizeBytes: raw.length,
         ));
+    await afterWrite?.call();
     return _standard(raw);
   }
 

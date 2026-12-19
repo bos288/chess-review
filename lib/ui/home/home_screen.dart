@@ -44,6 +44,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           PopupMenuButton<String>(
             onSelected: (route) => context.push(route),
             itemBuilder: (_) => const [
+              PopupMenuItem(value: '/settings', child: Text('Settings')),
+              PopupMenuItem(value: '/about', child: Text('About')),
               PopupMenuItem(value: '/debug/engine', child: Text('Engine test')),
             ],
           ),

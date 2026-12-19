@@ -35,7 +35,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     analyzer: ref.read(gameAnalyzerProvider),
     game: widget.game,
     username: widget.username,
-    startEngine: startAnalysisEngine,
+    startEngine: () async => startAnalysisEngine(
+        threads: (await ref.read(settingsStoreProvider).load()).threads),
   );
   late final AppLifecycleListener _lifecycle;
 
@@ -96,7 +97,19 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         book == null ? null : reviewGame(_positions, evals.values, book);
 
     return Scaffold(
-      appBar: AppBar(title: Text('vs ${opp.username}')),
+      appBar: AppBar(
+        title: Text('vs ${opp.username}'),
+        actions: [
+          if (row != null)
+            IconButton(
+              tooltip: row.starred ? 'Unstar' : 'Star (never removed to save space)',
+              icon: Icon(row.starred ? Icons.star : Icons.star_border),
+              onPressed: () => ref
+                  .read(analysisStoreProvider)
+                  .setStarred(game.id, !row.starred),
+            ),
+        ],
+      ),
       body: Column(
         children: [
           _StatusBar(runner: _runner, row: row),

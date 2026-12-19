@@ -29,6 +29,7 @@ environment:
 # versions available, run `flutter pub outdated`.
 dependencies:
   chessground: ^11.1.2
+  cupertino_icons: ^2.0.0
   dartchess: ^0.15.0
   drift: ^2.36.0
   drift_flutter: ^0.3.1

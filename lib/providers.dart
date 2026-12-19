@@ -13,6 +13,8 @@ import 'analysis/game_analyzer.dart';
 import 'analysis/openings.dart';
 import 'data/repositories/analysis_store.dart';
 import 'data/repositories/archive_repository.dart';
+import 'data/settings_store.dart';
+import 'data/storage_manager.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
@@ -33,6 +35,7 @@ final archiveRepositoryProvider = Provider(
   (ref) => ArchiveRepository(
     ref.watch(databaseProvider),
     ref.watch(chessComApiProvider),
+    afterWrite: () => ref.read(storageManagerProvider).enforce(),
   ),
 );
 
@@ -53,7 +56,8 @@ final analysisStoreProvider =
     Provider((ref) => AnalysisStore(ref.watch(databaseProvider)));
 
 final gameAnalyzerProvider =
-    Provider((ref) => GameAnalyzer(ref.watch(analysisStoreProvider)));
+    Provider((ref) => GameAnalyzer(ref.watch(analysisStoreProvider),
+        afterComplete: () => ref.read(storageManagerProvider).enforce()));
 
 /// Ids of games with a complete analysis (the "analysed" mark in lists).
 final completeAnalysesProvider = StreamProvider<Set<String>>(
@@ -89,3 +93,16 @@ final monthGamesProvider = FutureProvider.autoDispose
       ref.watch(archiveRepositoryProvider).monthGames(key.$1, key.$2),
   retry: (_, _) => null,
 );
+
+final settingsStoreProvider =
+    Provider((ref) => SettingsStore(ref.watch(databaseProvider)));
+
+/// Current settings; invalidate after changing them.
+final settingsProvider = FutureProvider<AppSettings>(
+    (ref) => ref.watch(settingsStoreProvider).load());
+
+final storageManagerProvider = Provider((ref) => StorageManager(
+      ref.watch(databaseProvider),
+      () async =>
+          (await ref.read(settingsStoreProvider).load()).storageLimitBytes,
+    ));

@@ -103,13 +103,22 @@ class PositionEvals extends Table {
   Set<Column> get primaryKey => {gameId, ply};
 }
 
-@DriftDatabase(tables: [Archives, RecentUsers, Analyses, PositionEvals])
+/// App settings as key/value text (see SettingsStore).
+class Settings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
+@DriftDatabase(tables: [Archives, RecentUsers, Analyses, PositionEvals, Settings])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
       : super(executor ?? driftDatabase(name: 'chess_review'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -118,6 +127,7 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(analyses);
             await m.createTable(positionEvals);
           }
+          if (from < 3) await m.createTable(settings);
         },
       );
 }

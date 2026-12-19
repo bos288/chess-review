@@ -25,7 +25,11 @@ class AnalysisProgress {
 }
 
 class GameAnalyzer {
-  GameAnalyzer(this._store, {this.settings = EngineSettings.current});
+  GameAnalyzer(this._store,
+      {this.settings = EngineSettings.current, this.afterComplete});
+
+  /// Called after an analysis finishes (the storage limit check).
+  final Future<void> Function()? afterComplete;
 
   final AnalysisStore _store;
   final EngineSettings settings;
@@ -94,6 +98,7 @@ class GameAnalyzer {
     }
 
     await _store.markComplete(game.id);
+    await afterComplete?.call();
     yield const AnalysisProgress(AnalysisPhase.done, 1, 1);
   }
 

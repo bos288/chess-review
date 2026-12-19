@@ -7,6 +7,8 @@ import 'ui/games/games_screen.dart';
 import 'ui/games/older_games.dart';
 import 'ui/home/home_screen.dart';
 import 'ui/review/review_screen.dart';
+import 'ui/settings/about_screen.dart';
+import 'ui/settings/settings_screen.dart';
 
 final _router = GoRouter(
   routes: [
@@ -37,6 +39,8 @@ final _router = GoRouter(
         return ReviewScreen(game: game, username: username);
       },
     ),
+    GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+    GoRoute(path: '/about', builder: (_, _) => const AboutScreen()),
     GoRoute(
       path: '/debug/engine',
       builder: (_, _) => const EngineDebugScreen(),
