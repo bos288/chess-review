@@ -1,0 +1,148 @@
+import 'package:chess_review/analysis/game_positions.dart';
+import 'package:chess_review/analysis/game_review.dart';
+import 'package:chess_review/analysis/openings.dart';
+import 'package:chess_review/chesscom/models.dart';
+import 'package:chess_review/data/database.dart';
+import 'package:chess_review/ui/review/eval_bar.dart';
+import 'package:chess_review/ui/review/eval_graph.dart';
+import 'package:chess_review/ui/review/review_view.dart';
+import 'package:chessground/chessground.dart';
+import 'package:dartchess/dartchess.dart' show Side;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+const pgn = '1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0';
+
+final game = ChessComGame.fromJson({
+  'url': 'https://www.chess.com/game/live/1',
+  'pgn': pgn,
+  'rules': 'chess',
+  'time_class': 'blitz',
+  'white': {'username': 'alice', 'rating': 1500, 'result': 'win'},
+  'black': {'username': 'bob', 'rating': 1450, 'result': 'checkmated'},
+});
+
+PositionEval ev(int ply,
+        {int? cp, int? mate, String? best, String pv = '', String? terminal}) =>
+    PositionEval(
+      gameId: '1',
+      ply: ply,
+      terminal: terminal,
+      cp: cp,
+      mate: mate,
+      bestMove: best,
+      pv: pv,
+      depth: 18,
+      nodes: 1000,
+      secondDone: false,
+    );
+
+/// 3...Nf6?? allows mate; 3...Qe7 was best.
+final evals = [
+  ev(0, cp: 30, best: 'e2e4', pv: 'e2e4 e7e5'),
+  ev(1, cp: 30, best: 'e7e5'),
+  ev(2, cp: 30, best: 'd1h5'),
+  ev(3, cp: 20, best: 'b8c6'),
+  ev(4, cp: 20, best: 'f1c4'),
+  ev(5, cp: 20, best: 'd8e7', pv: 'd8e7 g1f3'),
+  ev(6, mate: 1, best: 'h5f7', pv: 'h5f7'),
+  ev(7, terminal: 'checkmate'),
+];
+
+Future<void> pumpReview(WidgetTester tester, {bool userIsWhite = true}) async {
+  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.devicePixelRatio = 2.625;
+  addTearDown(tester.view.reset);
+  final positions = GamePositions.fromPgn(pgn);
+  await tester.pumpWidget(MaterialApp(
+    home: Scaffold(
+      body: ReviewView(
+        game: game,
+        positions: positions,
+        evals: {for (final e in evals) e.ply: e},
+        review: reviewGame(positions, evals, OpeningBook.empty),
+        userIsWhite: userIsWhite,
+      ),
+    ),
+  ));
+}
+
+IconButton button(WidgetTester tester, String tooltip) => tester.widget(
+    find.ancestor(of: find.byTooltip(tooltip), matching: find.byType(IconButton)));
+
+void main() {
+  testWidgets('opens on the summary at the start position', (tester) async {
+    await pumpReview(tester);
+    expect(find.text('Accuracy'), findsOneWidget);
+    expect(find.text('alice'), findsWidgets);
+    expect(find.text('0.3'), findsOneWidget); // eval bar: +0.30
+    expect(button(tester, 'Previous move').onPressed, isNull);
+  });
+
+  testWidgets('steps through moves with the buttons and by swiping',
+      (tester) async {
+    await pumpReview(tester);
+    await tester.tap(find.byTooltip('Next move'));
+    await tester.pumpAndSettle();
+    expect(find.text('1. e4 is the best move'), findsOneWidget);
+    expect(find.text('Evaluation +0.30 → +0.30'), findsOneWidget);
+
+    await tester.fling(
+        find.byType(StaticChessboard), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('1... e5 is the best move'), findsOneWidget);
+
+    await tester.fling(find.byType(StaticChessboard), const Offset(300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('1. e4 is the best move'), findsOneWidget);
+  });
+
+  testWidgets('next blunder finds the user\'s blunder and shows the best move',
+      (tester) async {
+    await pumpReview(tester, userIsWhite: false);
+    expect(tester.widget<StaticChessboard>(find.byType(StaticChessboard))
+        .orientation, Side.black);
+    await tester.tap(find.byTooltip('Next blunder'));
+    await tester.pumpAndSettle();
+    expect(find.text('3... Nf6 is a blunder'), findsOneWidget);
+    expect(find.text('Best was Qe7'), findsOneWidget);
+    expect(find.text('4. Qxf7#'), findsOneWidget); // the engine line
+    expect(button(tester, 'Next blunder').onPressed, isNull);
+  });
+
+  testWidgets('the move strip and the graph jump to a move', (tester) async {
+    await pumpReview(tester);
+    await tester.ensureVisible(find.text('Qxf7#'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Qxf7#'));
+    await tester.pumpAndSettle();
+    expect(find.text('4. Qxf7# is the best move'), findsOneWidget);
+    expect(find.text('1-0'), findsOneWidget); // eval bar after mate
+    expect(button(tester, 'Next move').onPressed, isNull);
+
+    final graph = find.byType(EvalGraph);
+    await tester.tapAt(tester.getTopLeft(graph) + const Offset(1, 20));
+    await tester.pumpAndSettle();
+    expect(find.text('Accuracy'), findsOneWidget);
+  });
+
+  testWidgets('flipping the board flips the eval bar', (tester) async {
+    await pumpReview(tester);
+    EvalBar bar() => tester.widget(find.byType(EvalBar));
+    expect(bar().whiteAtBottom, isTrue);
+    await tester.tap(find.byTooltip('Flip board'));
+    await tester.pumpAndSettle();
+    expect(bar().whiteAtBottom, isFalse);
+    expect(tester.widget<StaticChessboard>(find.byType(StaticChessboard))
+        .orientation, Side.black);
+  });
+
+  test('engine lines in SAN', () {
+    final g = GamePositions.fromPgn(pgn);
+    expect(lineToSan(g.fens[0], 'e2e4 e7e5 g1f3'), '1. e4 e5 2. Nf3');
+    expect(lineToSan(g.fens[1], 'e7e5 g1f3'), '1... e5 2. Nf3');
+    expect(lineToSan(g.fens[5], 'd8e7', numbered: false), 'Qe7');
+    expect(lineToSan(g.fens[0], ''), isNull);
+    expect(lineToSan(g.fens[0], 'e2e5'), isNull); // illegal
+  });
+}

@@ -1,6 +1,6 @@
-/// How each move label looks: our own names, symbols and colours (never
-/// chess.com's icons or palette; see CLAUDE.md). M6 replaces the symbols with
-/// drawn icons.
+/// How each move label looks: our own names, marks and colours (never
+/// chess.com's icons or palette; see CLAUDE.md). Badges are drawn as a
+/// coloured disc with the mark (`LabelBadge`).
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +19,20 @@ extension MoveLabelStyle on MoveLabel {
         MoveLabel.mistake => 'Mistake',
         MoveLabel.miss => 'Miss',
         MoveLabel.blunder => 'Blunder',
+      };
+
+  /// Completes "Nf3 …" in the move panel.
+  String get phrase => switch (this) {
+        MoveLabel.brilliant => 'is brilliant',
+        MoveLabel.great => 'is a great move',
+        MoveLabel.best => 'is the best move',
+        MoveLabel.excellent => 'is excellent',
+        MoveLabel.good => 'is good',
+        MoveLabel.book => 'is a book move',
+        MoveLabel.inaccuracy => 'is an inaccuracy',
+        MoveLabel.mistake => 'is a mistake',
+        MoveLabel.miss => 'is a miss',
+        MoveLabel.blunder => 'is a blunder',
       };
 
   /// Short mark shown beside a move; empty for unremarkable moves.

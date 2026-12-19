@@ -26,7 +26,7 @@ A Flutter app for Android and iOS that analyses **finished** chess.com games **o
 
 ### Licence and distribution
 - **GPLv3, public repository**, because Stockfish is GPL. Every dependency and asset must be GPL-compatible. This is required to publish on the Play Store and the App Store.
-- Never copy chess.com's name, logo, icons, colour scheme, board or piece artwork. Apple guideline 4.1 ("Copycats") and Google Play's impersonation policy would get the app rejected. **The layout follows chess.com's Game Review** (eval bar beside the board, eval graph, labelled move list, summary). Colours, label icons, the app name and the board all have to be our own. Use an open-licensed piece set (for example cburnett).
+- Never copy chess.com's name, logo, icons, colour scheme, board or piece artwork. Apple guideline 4.1 ("Copycats") and Google Play's impersonation policy would get the app rejected. **The layout follows chess.com's Game Review** (eval bar beside the board, eval graph, labelled move list, summary). Colours, label icons, the app name and the board all have to be our own. Use an open-licensed piece set (for example cburnett). The board uses chessground's `blue` colour scheme with cburnett pieces. Never use a green board, which is chess.com's look.
 
 ### Engine
 - Stockfish runs **only on the device**. There is no server, no cloud engine and no online explorer. The only network calls go to the chess.com public API.
