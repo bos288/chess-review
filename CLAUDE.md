@@ -10,6 +10,8 @@ The Flutter SDK is at `C:\Users\bobby\dev\flutter`, and the Android SDK at `%LOC
 - `dart run build_runner build --delete-conflicting-outputs` regenerates drift code (once the database exists).
 - `flutter analyze` lints. `flutter test` runs all tests. `flutter test test/engine/uci_parser_test.dart` runs one file. `flutter test --plain-name "stop cancels"` runs tests by name.
 - `flutter emulators --launch pixel_api35` (an x86_64 AVD), then `flutter run`. `flutter build apk --release` builds an arm64-only release.
+- **The engine is unusably slow on the emulator. Don't treat that as a bug.** Debug builds compile Stockfish without optimisation (the plugin's CMake switches on the build type), and the plugin's x86_64 build has no SIMD, so even optimised it manages only about 12k nodes/s. To exercise analysis end to end on the emulator, use `flutter build apk --profile --dart-define=FAST_ENGINE=true` (or `flutter run --profile --dart-define=FAST_ENGINE=true`). That gives optimised Stockfish plus 20k-node budgets. Real speed can only be measured on an arm64 phone.
+- Widget tests: drift `watch()` streams never settle under the test's fake clock. Override stream providers in widget tests, and close the database in `tester.runAsync` after pumping an empty widget.
 - Material comes from `package:material_ui/material_ui.dart`. `package:flutter/material.dart` is deprecated in this Flutter version.
 
 ## Plan

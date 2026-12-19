@@ -15,11 +15,19 @@ void main() {
 
   Future<void> pump(WidgetTester tester, MockClient client) async {
     final db = AppDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
+    addTearDown(() async {
+      // Dispose the providers first, then close the database outside the
+      // test's fake clock (drift needs real async to shut down).
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(db.close);
+    });
     await tester.pumpWidget(ProviderScope(
       overrides: [
         databaseProvider.overrideWithValue(db),
         httpClientProvider.overrideWithValue(client),
+        // A live drift stream never settles under the fake clock; the
+        // analysed mark isn't what these tests check.
+        completeAnalysesProvider.overrideWith((_) => Stream.value({'97872578329'})),
       ],
       child: const MaterialApp(home: GamesScreen(username: 'Hikaru')),
     ));
@@ -41,6 +49,8 @@ void main() {
     expect(find.byType(GameTile), findsNWidgets(3));
     expect(find.textContaining('Closed Sicilian Defense'), findsOneWidget);
     expect(find.text('Blitz'), findsOneWidget); // filter chip
+    await tester.pump(); // the analysed-ids stream delivers after a frame
+    expect(find.byIcon(Icons.insights), findsOneWidget); // analysed mark
   });
 
   testWidgets('unknown user message', (tester) async {

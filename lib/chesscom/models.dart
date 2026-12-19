@@ -65,6 +65,7 @@ class ChessComGame {
     this.ecoUrl,
     this.accuracyWhite,
     this.accuracyBlack,
+    this.raw = const {},
   });
 
   factory ChessComGame.fromJson(Map<String, dynamic> j) {
@@ -85,8 +86,13 @@ class ChessComGame {
       ecoUrl: j['eco'] as String?,
       accuracyWhite: (acc?['white'] as num?)?.toDouble(),
       accuracyBlack: (acc?['black'] as num?)?.toDouble(),
+      raw: j,
     );
   }
+
+  /// The API's JSON for this game, kept so an analysis can store the game's
+  /// own record (fromJson(raw) rebuilds it).
+  final Map<String, dynamic> raw;
 
   /// e.g. https://www.chess.com/game/live/123456789
   final String url;

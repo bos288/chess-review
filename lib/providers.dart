@@ -7,6 +7,8 @@ import 'package:http/http.dart' as http;
 
 import 'chesscom/chesscom_api.dart';
 import 'data/database.dart';
+import 'analysis/game_analyzer.dart';
+import 'data/repositories/analysis_store.dart';
 import 'data/repositories/archive_repository.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
@@ -42,4 +44,25 @@ final recentGamesProvider =
   // stays unknown, ChessComApi already retries rate limits, and network
   // failures fall back to the cache. The user retries by pulling down.
   retry: (_, _) => null,
+);
+
+final analysisStoreProvider =
+    Provider((ref) => AnalysisStore(ref.watch(databaseProvider)));
+
+final gameAnalyzerProvider =
+    Provider((ref) => GameAnalyzer(ref.watch(analysisStoreProvider)));
+
+/// Ids of games with a complete analysis (the "analysed" mark in lists).
+final completeAnalysesProvider = StreamProvider<Set<String>>(
+  (ref) => ref.watch(analysisStoreProvider).watchCompleteIds(),
+);
+
+final analysisRowProvider =
+    StreamProvider.autoDispose.family<AnalysisRow?, String>(
+  (ref, gameId) => ref.watch(analysisStoreProvider).watch(gameId),
+);
+
+final positionEvalsProvider =
+    StreamProvider.autoDispose.family<List<PositionEval>, String>(
+  (ref, gameId) => ref.watch(analysisStoreProvider).watchPositions(gameId),
 );

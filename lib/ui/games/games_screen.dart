@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../chesscom/chesscom_api.dart';
@@ -57,6 +58,7 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
       );
 
   Widget _list(RecentGames recent) {
+    final analysed = ref.watch(completeAnalysesProvider).value ?? const {};
     final present = {for (final g in recent.games) g.timeClass};
     final games = _filter == null
         ? recent.games
@@ -97,6 +99,7 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
             itemBuilder: (context, i) => GameTile(
               game: games[i],
               username: widget.username,
+              analysed: analysed.contains(games[i].id),
             ),
           ),
       ],
@@ -114,10 +117,16 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
 }
 
 class GameTile extends StatelessWidget {
-  const GameTile({super.key, required this.game, required this.username});
+  const GameTile({
+    super.key,
+    required this.game,
+    required this.username,
+    this.analysed = false,
+  });
 
   final ChessComGame game;
   final String username;
+  final bool analysed;
 
   @override
   Widget build(BuildContext context) {
@@ -149,16 +158,24 @@ class GameTile extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
       ),
       isThreeLine: game.openingName != null,
-      trailing: Icon(
-        Icons.circle,
-        size: 14,
-        color: asWhite ? Colors.white : Colors.black87,
-        semanticLabel: asWhite ? 'Played White' : 'Played Black',
-        shadows: const [Shadow(blurRadius: 1)],
+      trailing: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.circle,
+            size: 14,
+            color: asWhite ? Colors.white : Colors.black87,
+            semanticLabel: asWhite ? 'Played White' : 'Played Black',
+            shadows: const [Shadow(blurRadius: 1)],
+          ),
+          if (analysed) ...[
+            const SizedBox(height: 6),
+            Icon(Icons.insights, size: 18, color: scheme.primary,
+                semanticLabel: 'Analysed'),
+          ],
+        ],
       ),
-      onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Game review comes in the next step.')),
-      ),
+      onTap: () => context.push('/review/${game.id}', extra: (game, username)),
     );
   }
 }

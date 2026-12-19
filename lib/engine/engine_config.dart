@@ -15,14 +15,20 @@ const engineId = 'stockfish-19/multistockfish-0.7.1';
 const nnueName = Stockfish.latestNNUE;
 const nnueAssetPath = 'assets/nnue/$nnueName';
 
+/// Development switch for the x86_64 emulator, whose Stockfish build has no
+/// SIMD and evaluates the network many times slower than a phone:
+/// `flutter run --dart-define=FAST_ENGINE=true` uses tiny node budgets so a
+/// whole game can be analysed while testing. Never set in release builds.
+const fastEngine = bool.fromEnvironment('FAST_ENGINE');
+
 /// Nodes searched per position in pass 1. Placeholder until calibrated on the
 /// mid-range Android phone (M9): the target is ~1 minute for a 40-move game
 /// and roughly depth 18.
-const standardNodeBudget = 1000000;
+const standardNodeBudget = fastEngine ? 20000 : 1000000;
 
 /// Nodes per position in pass 2 (MultiPV 2), which only checks the gap to the
 /// second-best move.
-const secondPassNodeBudget = 1000000;
+const secondPassNodeBudget = fastEngine ? 20000 : 1000000;
 
 /// Engine hash table size. 64 MB is safe on 3 GB phones.
 const hashMb = 64;

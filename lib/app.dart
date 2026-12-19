@@ -1,9 +1,11 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'chesscom/models.dart';
 import 'ui/debug/engine_debug_screen.dart';
 import 'ui/games/games_screen.dart';
 import 'ui/home/home_screen.dart';
+import 'ui/review/review_screen.dart';
 
 final _router = GoRouter(
   routes: [
@@ -12,6 +14,14 @@ final _router = GoRouter(
       path: '/games/:username',
       builder: (_, state) =>
           GamesScreen(username: state.pathParameters['username']!),
+    ),
+    GoRoute(
+      // The game is passed in `extra` as (ChessComGame, username).
+      path: '/review/:gameId',
+      builder: (_, state) {
+        final (game, username) = state.extra! as (ChessComGame, String);
+        return ReviewScreen(game: game, username: username);
+      },
     ),
     GoRoute(
       path: '/debug/engine',

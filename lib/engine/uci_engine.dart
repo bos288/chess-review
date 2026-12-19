@@ -78,7 +78,12 @@ class AnalysisCancelled implements Exception {
   String toString() => 'AnalysisCancelled';
 }
 
-class UciEngine {
+/// What analysis needs from an engine. [UciEngine] is the real one.
+abstract interface class PositionEvaluator {
+  Future<EngineResult> analyse(String fen, {required int nodes, int multiPv});
+}
+
+class UciEngine implements PositionEvaluator {
   UciEngine(this._process) {
     _sub = _process.output.listen(_onLine);
   }
@@ -103,6 +108,7 @@ class UciEngine {
 
   /// Searches [fen] for exactly [nodes] nodes and returns the final lines.
   /// Calls are queued: one search runs at a time.
+  @override
   Future<EngineResult> analyse(
     String fen, {
     required int nodes,

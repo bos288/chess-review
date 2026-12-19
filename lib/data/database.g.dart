@@ -808,16 +808,1504 @@ class RecentUsersCompanion extends UpdateCompanion<RecentUser> {
   }
 }
 
+class $AnalysesTable extends Analyses
+    with TableInfo<$AnalysesTable, AnalysisRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AnalysesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _gameIdMeta = const VerificationMeta('gameId');
+  @override
+  late final GeneratedColumn<String> gameId = GeneratedColumn<String>(
+    'game_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _usernameMeta = const VerificationMeta(
+    'username',
+  );
+  @override
+  late final GeneratedColumn<String> username = GeneratedColumn<String>(
+    'username',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _gameJsonMeta = const VerificationMeta(
+    'gameJson',
+  );
+  @override
+  late final GeneratedColumn<String> gameJson = GeneratedColumn<String>(
+    'game_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _engineIdMeta = const VerificationMeta(
+    'engineId',
+  );
+  @override
+  late final GeneratedColumn<String> engineId = GeneratedColumn<String>(
+    'engine_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nnueNameMeta = const VerificationMeta(
+    'nnueName',
+  );
+  @override
+  late final GeneratedColumn<String> nnueName = GeneratedColumn<String>(
+    'nnue_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nodeBudgetMeta = const VerificationMeta(
+    'nodeBudget',
+  );
+  @override
+  late final GeneratedColumn<int> nodeBudget = GeneratedColumn<int>(
+    'node_budget',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _secondPassNodeBudgetMeta =
+      const VerificationMeta('secondPassNodeBudget');
+  @override
+  late final GeneratedColumn<int> secondPassNodeBudget = GeneratedColumn<int>(
+    'second_pass_node_budget',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _plyCountMeta = const VerificationMeta(
+    'plyCount',
+  );
+  @override
+  late final GeneratedColumn<int> plyCount = GeneratedColumn<int>(
+    'ply_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _completeMeta = const VerificationMeta(
+    'complete',
+  );
+  @override
+  late final GeneratedColumn<bool> complete = GeneratedColumn<bool>(
+    'complete',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("complete" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _starredMeta = const VerificationMeta(
+    'starred',
+  );
+  @override
+  late final GeneratedColumn<bool> starred = GeneratedColumn<bool>(
+    'starred',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("starred" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastUsedAtMeta = const VerificationMeta(
+    'lastUsedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastUsedAt = GeneratedColumn<DateTime>(
+    'last_used_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    gameId,
+    username,
+    gameJson,
+    engineId,
+    nnueName,
+    nodeBudget,
+    secondPassNodeBudget,
+    plyCount,
+    complete,
+    starred,
+    createdAt,
+    lastUsedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'analyses';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AnalysisRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('game_id')) {
+      context.handle(
+        _gameIdMeta,
+        gameId.isAcceptableOrUnknown(data['game_id']!, _gameIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_gameIdMeta);
+    }
+    if (data.containsKey('username')) {
+      context.handle(
+        _usernameMeta,
+        username.isAcceptableOrUnknown(data['username']!, _usernameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_usernameMeta);
+    }
+    if (data.containsKey('game_json')) {
+      context.handle(
+        _gameJsonMeta,
+        gameJson.isAcceptableOrUnknown(data['game_json']!, _gameJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_gameJsonMeta);
+    }
+    if (data.containsKey('engine_id')) {
+      context.handle(
+        _engineIdMeta,
+        engineId.isAcceptableOrUnknown(data['engine_id']!, _engineIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_engineIdMeta);
+    }
+    if (data.containsKey('nnue_name')) {
+      context.handle(
+        _nnueNameMeta,
+        nnueName.isAcceptableOrUnknown(data['nnue_name']!, _nnueNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nnueNameMeta);
+    }
+    if (data.containsKey('node_budget')) {
+      context.handle(
+        _nodeBudgetMeta,
+        nodeBudget.isAcceptableOrUnknown(data['node_budget']!, _nodeBudgetMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nodeBudgetMeta);
+    }
+    if (data.containsKey('second_pass_node_budget')) {
+      context.handle(
+        _secondPassNodeBudgetMeta,
+        secondPassNodeBudget.isAcceptableOrUnknown(
+          data['second_pass_node_budget']!,
+          _secondPassNodeBudgetMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_secondPassNodeBudgetMeta);
+    }
+    if (data.containsKey('ply_count')) {
+      context.handle(
+        _plyCountMeta,
+        plyCount.isAcceptableOrUnknown(data['ply_count']!, _plyCountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_plyCountMeta);
+    }
+    if (data.containsKey('complete')) {
+      context.handle(
+        _completeMeta,
+        complete.isAcceptableOrUnknown(data['complete']!, _completeMeta),
+      );
+    }
+    if (data.containsKey('starred')) {
+      context.handle(
+        _starredMeta,
+        starred.isAcceptableOrUnknown(data['starred']!, _starredMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('last_used_at')) {
+      context.handle(
+        _lastUsedAtMeta,
+        lastUsedAt.isAcceptableOrUnknown(
+          data['last_used_at']!,
+          _lastUsedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lastUsedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {gameId};
+  @override
+  AnalysisRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AnalysisRow(
+      gameId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}game_id'],
+      )!,
+      username: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}username'],
+      )!,
+      gameJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}game_json'],
+      )!,
+      engineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}engine_id'],
+      )!,
+      nnueName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nnue_name'],
+      )!,
+      nodeBudget: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}node_budget'],
+      )!,
+      secondPassNodeBudget: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}second_pass_node_budget'],
+      )!,
+      plyCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ply_count'],
+      )!,
+      complete: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}complete'],
+      )!,
+      starred: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}starred'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      lastUsedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_used_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AnalysesTable createAlias(String alias) {
+    return $AnalysesTable(attachedDatabase, alias);
+  }
+}
+
+class AnalysisRow extends DataClass implements Insertable<AnalysisRow> {
+  /// chess.com game id (the number at the end of the game URL).
+  final String gameId;
+
+  /// Lowercase username the game was opened from (board orientation).
+  final String username;
+
+  /// The game's own chess.com JSON, so removing a cached archive never
+  /// orphans an analysis.
+  final String gameJson;
+  final String engineId;
+  final String nnueName;
+  final int nodeBudget;
+  final int secondPassNodeBudget;
+
+  /// Number of moves (plies) in the game; there are plyCount + 1 positions.
+  final int plyCount;
+  final bool complete;
+  final bool starred;
+  final DateTime createdAt;
+  final DateTime lastUsedAt;
+  const AnalysisRow({
+    required this.gameId,
+    required this.username,
+    required this.gameJson,
+    required this.engineId,
+    required this.nnueName,
+    required this.nodeBudget,
+    required this.secondPassNodeBudget,
+    required this.plyCount,
+    required this.complete,
+    required this.starred,
+    required this.createdAt,
+    required this.lastUsedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['game_id'] = Variable<String>(gameId);
+    map['username'] = Variable<String>(username);
+    map['game_json'] = Variable<String>(gameJson);
+    map['engine_id'] = Variable<String>(engineId);
+    map['nnue_name'] = Variable<String>(nnueName);
+    map['node_budget'] = Variable<int>(nodeBudget);
+    map['second_pass_node_budget'] = Variable<int>(secondPassNodeBudget);
+    map['ply_count'] = Variable<int>(plyCount);
+    map['complete'] = Variable<bool>(complete);
+    map['starred'] = Variable<bool>(starred);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['last_used_at'] = Variable<DateTime>(lastUsedAt);
+    return map;
+  }
+
+  AnalysesCompanion toCompanion(bool nullToAbsent) {
+    return AnalysesCompanion(
+      gameId: Value(gameId),
+      username: Value(username),
+      gameJson: Value(gameJson),
+      engineId: Value(engineId),
+      nnueName: Value(nnueName),
+      nodeBudget: Value(nodeBudget),
+      secondPassNodeBudget: Value(secondPassNodeBudget),
+      plyCount: Value(plyCount),
+      complete: Value(complete),
+      starred: Value(starred),
+      createdAt: Value(createdAt),
+      lastUsedAt: Value(lastUsedAt),
+    );
+  }
+
+  factory AnalysisRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AnalysisRow(
+      gameId: serializer.fromJson<String>(json['gameId']),
+      username: serializer.fromJson<String>(json['username']),
+      gameJson: serializer.fromJson<String>(json['gameJson']),
+      engineId: serializer.fromJson<String>(json['engineId']),
+      nnueName: serializer.fromJson<String>(json['nnueName']),
+      nodeBudget: serializer.fromJson<int>(json['nodeBudget']),
+      secondPassNodeBudget: serializer.fromJson<int>(
+        json['secondPassNodeBudget'],
+      ),
+      plyCount: serializer.fromJson<int>(json['plyCount']),
+      complete: serializer.fromJson<bool>(json['complete']),
+      starred: serializer.fromJson<bool>(json['starred']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      lastUsedAt: serializer.fromJson<DateTime>(json['lastUsedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'gameId': serializer.toJson<String>(gameId),
+      'username': serializer.toJson<String>(username),
+      'gameJson': serializer.toJson<String>(gameJson),
+      'engineId': serializer.toJson<String>(engineId),
+      'nnueName': serializer.toJson<String>(nnueName),
+      'nodeBudget': serializer.toJson<int>(nodeBudget),
+      'secondPassNodeBudget': serializer.toJson<int>(secondPassNodeBudget),
+      'plyCount': serializer.toJson<int>(plyCount),
+      'complete': serializer.toJson<bool>(complete),
+      'starred': serializer.toJson<bool>(starred),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'lastUsedAt': serializer.toJson<DateTime>(lastUsedAt),
+    };
+  }
+
+  AnalysisRow copyWith({
+    String? gameId,
+    String? username,
+    String? gameJson,
+    String? engineId,
+    String? nnueName,
+    int? nodeBudget,
+    int? secondPassNodeBudget,
+    int? plyCount,
+    bool? complete,
+    bool? starred,
+    DateTime? createdAt,
+    DateTime? lastUsedAt,
+  }) => AnalysisRow(
+    gameId: gameId ?? this.gameId,
+    username: username ?? this.username,
+    gameJson: gameJson ?? this.gameJson,
+    engineId: engineId ?? this.engineId,
+    nnueName: nnueName ?? this.nnueName,
+    nodeBudget: nodeBudget ?? this.nodeBudget,
+    secondPassNodeBudget: secondPassNodeBudget ?? this.secondPassNodeBudget,
+    plyCount: plyCount ?? this.plyCount,
+    complete: complete ?? this.complete,
+    starred: starred ?? this.starred,
+    createdAt: createdAt ?? this.createdAt,
+    lastUsedAt: lastUsedAt ?? this.lastUsedAt,
+  );
+  AnalysisRow copyWithCompanion(AnalysesCompanion data) {
+    return AnalysisRow(
+      gameId: data.gameId.present ? data.gameId.value : this.gameId,
+      username: data.username.present ? data.username.value : this.username,
+      gameJson: data.gameJson.present ? data.gameJson.value : this.gameJson,
+      engineId: data.engineId.present ? data.engineId.value : this.engineId,
+      nnueName: data.nnueName.present ? data.nnueName.value : this.nnueName,
+      nodeBudget: data.nodeBudget.present
+          ? data.nodeBudget.value
+          : this.nodeBudget,
+      secondPassNodeBudget: data.secondPassNodeBudget.present
+          ? data.secondPassNodeBudget.value
+          : this.secondPassNodeBudget,
+      plyCount: data.plyCount.present ? data.plyCount.value : this.plyCount,
+      complete: data.complete.present ? data.complete.value : this.complete,
+      starred: data.starred.present ? data.starred.value : this.starred,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      lastUsedAt: data.lastUsedAt.present
+          ? data.lastUsedAt.value
+          : this.lastUsedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AnalysisRow(')
+          ..write('gameId: $gameId, ')
+          ..write('username: $username, ')
+          ..write('gameJson: $gameJson, ')
+          ..write('engineId: $engineId, ')
+          ..write('nnueName: $nnueName, ')
+          ..write('nodeBudget: $nodeBudget, ')
+          ..write('secondPassNodeBudget: $secondPassNodeBudget, ')
+          ..write('plyCount: $plyCount, ')
+          ..write('complete: $complete, ')
+          ..write('starred: $starred, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('lastUsedAt: $lastUsedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    gameId,
+    username,
+    gameJson,
+    engineId,
+    nnueName,
+    nodeBudget,
+    secondPassNodeBudget,
+    plyCount,
+    complete,
+    starred,
+    createdAt,
+    lastUsedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AnalysisRow &&
+          other.gameId == this.gameId &&
+          other.username == this.username &&
+          other.gameJson == this.gameJson &&
+          other.engineId == this.engineId &&
+          other.nnueName == this.nnueName &&
+          other.nodeBudget == this.nodeBudget &&
+          other.secondPassNodeBudget == this.secondPassNodeBudget &&
+          other.plyCount == this.plyCount &&
+          other.complete == this.complete &&
+          other.starred == this.starred &&
+          other.createdAt == this.createdAt &&
+          other.lastUsedAt == this.lastUsedAt);
+}
+
+class AnalysesCompanion extends UpdateCompanion<AnalysisRow> {
+  final Value<String> gameId;
+  final Value<String> username;
+  final Value<String> gameJson;
+  final Value<String> engineId;
+  final Value<String> nnueName;
+  final Value<int> nodeBudget;
+  final Value<int> secondPassNodeBudget;
+  final Value<int> plyCount;
+  final Value<bool> complete;
+  final Value<bool> starred;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> lastUsedAt;
+  final Value<int> rowid;
+  const AnalysesCompanion({
+    this.gameId = const Value.absent(),
+    this.username = const Value.absent(),
+    this.gameJson = const Value.absent(),
+    this.engineId = const Value.absent(),
+    this.nnueName = const Value.absent(),
+    this.nodeBudget = const Value.absent(),
+    this.secondPassNodeBudget = const Value.absent(),
+    this.plyCount = const Value.absent(),
+    this.complete = const Value.absent(),
+    this.starred = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.lastUsedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AnalysesCompanion.insert({
+    required String gameId,
+    required String username,
+    required String gameJson,
+    required String engineId,
+    required String nnueName,
+    required int nodeBudget,
+    required int secondPassNodeBudget,
+    required int plyCount,
+    this.complete = const Value.absent(),
+    this.starred = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime lastUsedAt,
+    this.rowid = const Value.absent(),
+  }) : gameId = Value(gameId),
+       username = Value(username),
+       gameJson = Value(gameJson),
+       engineId = Value(engineId),
+       nnueName = Value(nnueName),
+       nodeBudget = Value(nodeBudget),
+       secondPassNodeBudget = Value(secondPassNodeBudget),
+       plyCount = Value(plyCount),
+       createdAt = Value(createdAt),
+       lastUsedAt = Value(lastUsedAt);
+  static Insertable<AnalysisRow> custom({
+    Expression<String>? gameId,
+    Expression<String>? username,
+    Expression<String>? gameJson,
+    Expression<String>? engineId,
+    Expression<String>? nnueName,
+    Expression<int>? nodeBudget,
+    Expression<int>? secondPassNodeBudget,
+    Expression<int>? plyCount,
+    Expression<bool>? complete,
+    Expression<bool>? starred,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? lastUsedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (gameId != null) 'game_id': gameId,
+      if (username != null) 'username': username,
+      if (gameJson != null) 'game_json': gameJson,
+      if (engineId != null) 'engine_id': engineId,
+      if (nnueName != null) 'nnue_name': nnueName,
+      if (nodeBudget != null) 'node_budget': nodeBudget,
+      if (secondPassNodeBudget != null)
+        'second_pass_node_budget': secondPassNodeBudget,
+      if (plyCount != null) 'ply_count': plyCount,
+      if (complete != null) 'complete': complete,
+      if (starred != null) 'starred': starred,
+      if (createdAt != null) 'created_at': createdAt,
+      if (lastUsedAt != null) 'last_used_at': lastUsedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AnalysesCompanion copyWith({
+    Value<String>? gameId,
+    Value<String>? username,
+    Value<String>? gameJson,
+    Value<String>? engineId,
+    Value<String>? nnueName,
+    Value<int>? nodeBudget,
+    Value<int>? secondPassNodeBudget,
+    Value<int>? plyCount,
+    Value<bool>? complete,
+    Value<bool>? starred,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? lastUsedAt,
+    Value<int>? rowid,
+  }) {
+    return AnalysesCompanion(
+      gameId: gameId ?? this.gameId,
+      username: username ?? this.username,
+      gameJson: gameJson ?? this.gameJson,
+      engineId: engineId ?? this.engineId,
+      nnueName: nnueName ?? this.nnueName,
+      nodeBudget: nodeBudget ?? this.nodeBudget,
+      secondPassNodeBudget: secondPassNodeBudget ?? this.secondPassNodeBudget,
+      plyCount: plyCount ?? this.plyCount,
+      complete: complete ?? this.complete,
+      starred: starred ?? this.starred,
+      createdAt: createdAt ?? this.createdAt,
+      lastUsedAt: lastUsedAt ?? this.lastUsedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (gameId.present) {
+      map['game_id'] = Variable<String>(gameId.value);
+    }
+    if (username.present) {
+      map['username'] = Variable<String>(username.value);
+    }
+    if (gameJson.present) {
+      map['game_json'] = Variable<String>(gameJson.value);
+    }
+    if (engineId.present) {
+      map['engine_id'] = Variable<String>(engineId.value);
+    }
+    if (nnueName.present) {
+      map['nnue_name'] = Variable<String>(nnueName.value);
+    }
+    if (nodeBudget.present) {
+      map['node_budget'] = Variable<int>(nodeBudget.value);
+    }
+    if (secondPassNodeBudget.present) {
+      map['second_pass_node_budget'] = Variable<int>(
+        secondPassNodeBudget.value,
+      );
+    }
+    if (plyCount.present) {
+      map['ply_count'] = Variable<int>(plyCount.value);
+    }
+    if (complete.present) {
+      map['complete'] = Variable<bool>(complete.value);
+    }
+    if (starred.present) {
+      map['starred'] = Variable<bool>(starred.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (lastUsedAt.present) {
+      map['last_used_at'] = Variable<DateTime>(lastUsedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AnalysesCompanion(')
+          ..write('gameId: $gameId, ')
+          ..write('username: $username, ')
+          ..write('gameJson: $gameJson, ')
+          ..write('engineId: $engineId, ')
+          ..write('nnueName: $nnueName, ')
+          ..write('nodeBudget: $nodeBudget, ')
+          ..write('secondPassNodeBudget: $secondPassNodeBudget, ')
+          ..write('plyCount: $plyCount, ')
+          ..write('complete: $complete, ')
+          ..write('starred: $starred, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('lastUsedAt: $lastUsedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PositionEvalsTable extends PositionEvals
+    with TableInfo<$PositionEvalsTable, PositionEval> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PositionEvalsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _gameIdMeta = const VerificationMeta('gameId');
+  @override
+  late final GeneratedColumn<String> gameId = GeneratedColumn<String>(
+    'game_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _plyMeta = const VerificationMeta('ply');
+  @override
+  late final GeneratedColumn<int> ply = GeneratedColumn<int>(
+    'ply',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _terminalMeta = const VerificationMeta(
+    'terminal',
+  );
+  @override
+  late final GeneratedColumn<String> terminal = GeneratedColumn<String>(
+    'terminal',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cpMeta = const VerificationMeta('cp');
+  @override
+  late final GeneratedColumn<int> cp = GeneratedColumn<int>(
+    'cp',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mateMeta = const VerificationMeta('mate');
+  @override
+  late final GeneratedColumn<int> mate = GeneratedColumn<int>(
+    'mate',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bestMoveMeta = const VerificationMeta(
+    'bestMove',
+  );
+  @override
+  late final GeneratedColumn<String> bestMove = GeneratedColumn<String>(
+    'best_move',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pvMeta = const VerificationMeta('pv');
+  @override
+  late final GeneratedColumn<String> pv = GeneratedColumn<String>(
+    'pv',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _depthMeta = const VerificationMeta('depth');
+  @override
+  late final GeneratedColumn<int> depth = GeneratedColumn<int>(
+    'depth',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _nodesMeta = const VerificationMeta('nodes');
+  @override
+  late final GeneratedColumn<int> nodes = GeneratedColumn<int>(
+    'nodes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _secondDoneMeta = const VerificationMeta(
+    'secondDone',
+  );
+  @override
+  late final GeneratedColumn<bool> secondDone = GeneratedColumn<bool>(
+    'second_done',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("second_done" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _secondMoveMeta = const VerificationMeta(
+    'secondMove',
+  );
+  @override
+  late final GeneratedColumn<String> secondMove = GeneratedColumn<String>(
+    'second_move',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _secondCpMeta = const VerificationMeta(
+    'secondCp',
+  );
+  @override
+  late final GeneratedColumn<int> secondCp = GeneratedColumn<int>(
+    'second_cp',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _secondMateMeta = const VerificationMeta(
+    'secondMate',
+  );
+  @override
+  late final GeneratedColumn<int> secondMate = GeneratedColumn<int>(
+    'second_mate',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    gameId,
+    ply,
+    terminal,
+    cp,
+    mate,
+    bestMove,
+    pv,
+    depth,
+    nodes,
+    secondDone,
+    secondMove,
+    secondCp,
+    secondMate,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'position_evals';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PositionEval> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('game_id')) {
+      context.handle(
+        _gameIdMeta,
+        gameId.isAcceptableOrUnknown(data['game_id']!, _gameIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_gameIdMeta);
+    }
+    if (data.containsKey('ply')) {
+      context.handle(
+        _plyMeta,
+        ply.isAcceptableOrUnknown(data['ply']!, _plyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_plyMeta);
+    }
+    if (data.containsKey('terminal')) {
+      context.handle(
+        _terminalMeta,
+        terminal.isAcceptableOrUnknown(data['terminal']!, _terminalMeta),
+      );
+    }
+    if (data.containsKey('cp')) {
+      context.handle(_cpMeta, cp.isAcceptableOrUnknown(data['cp']!, _cpMeta));
+    }
+    if (data.containsKey('mate')) {
+      context.handle(
+        _mateMeta,
+        mate.isAcceptableOrUnknown(data['mate']!, _mateMeta),
+      );
+    }
+    if (data.containsKey('best_move')) {
+      context.handle(
+        _bestMoveMeta,
+        bestMove.isAcceptableOrUnknown(data['best_move']!, _bestMoveMeta),
+      );
+    }
+    if (data.containsKey('pv')) {
+      context.handle(_pvMeta, pv.isAcceptableOrUnknown(data['pv']!, _pvMeta));
+    }
+    if (data.containsKey('depth')) {
+      context.handle(
+        _depthMeta,
+        depth.isAcceptableOrUnknown(data['depth']!, _depthMeta),
+      );
+    }
+    if (data.containsKey('nodes')) {
+      context.handle(
+        _nodesMeta,
+        nodes.isAcceptableOrUnknown(data['nodes']!, _nodesMeta),
+      );
+    }
+    if (data.containsKey('second_done')) {
+      context.handle(
+        _secondDoneMeta,
+        secondDone.isAcceptableOrUnknown(data['second_done']!, _secondDoneMeta),
+      );
+    }
+    if (data.containsKey('second_move')) {
+      context.handle(
+        _secondMoveMeta,
+        secondMove.isAcceptableOrUnknown(data['second_move']!, _secondMoveMeta),
+      );
+    }
+    if (data.containsKey('second_cp')) {
+      context.handle(
+        _secondCpMeta,
+        secondCp.isAcceptableOrUnknown(data['second_cp']!, _secondCpMeta),
+      );
+    }
+    if (data.containsKey('second_mate')) {
+      context.handle(
+        _secondMateMeta,
+        secondMate.isAcceptableOrUnknown(data['second_mate']!, _secondMateMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {gameId, ply};
+  @override
+  PositionEval map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PositionEval(
+      gameId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}game_id'],
+      )!,
+      ply: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ply'],
+      )!,
+      terminal: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}terminal'],
+      ),
+      cp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cp'],
+      ),
+      mate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}mate'],
+      ),
+      bestMove: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}best_move'],
+      ),
+      pv: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pv'],
+      )!,
+      depth: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}depth'],
+      )!,
+      nodes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}nodes'],
+      )!,
+      secondDone: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}second_done'],
+      )!,
+      secondMove: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}second_move'],
+      ),
+      secondCp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}second_cp'],
+      ),
+      secondMate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}second_mate'],
+      ),
+    );
+  }
+
+  @override
+  $PositionEvalsTable createAlias(String alias) {
+    return $PositionEvalsTable(attachedDatabase, alias);
+  }
+}
+
+class PositionEval extends DataClass implements Insertable<PositionEval> {
+  final String gameId;
+
+  /// Index into the game's positions: 0 is the start, `plyCount` the end.
+  final int ply;
+
+  /// `checkmate` or `stalemate` for positions with no legal moves (scored
+  /// without the engine); null otherwise.
+  final String? terminal;
+  final int? cp;
+  final int? mate;
+  final String? bestMove;
+
+  /// Principal variation, space-separated UCI moves.
+  final String pv;
+  final int depth;
+  final int nodes;
+  final bool secondDone;
+  final String? secondMove;
+  final int? secondCp;
+  final int? secondMate;
+  const PositionEval({
+    required this.gameId,
+    required this.ply,
+    this.terminal,
+    this.cp,
+    this.mate,
+    this.bestMove,
+    required this.pv,
+    required this.depth,
+    required this.nodes,
+    required this.secondDone,
+    this.secondMove,
+    this.secondCp,
+    this.secondMate,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['game_id'] = Variable<String>(gameId);
+    map['ply'] = Variable<int>(ply);
+    if (!nullToAbsent || terminal != null) {
+      map['terminal'] = Variable<String>(terminal);
+    }
+    if (!nullToAbsent || cp != null) {
+      map['cp'] = Variable<int>(cp);
+    }
+    if (!nullToAbsent || mate != null) {
+      map['mate'] = Variable<int>(mate);
+    }
+    if (!nullToAbsent || bestMove != null) {
+      map['best_move'] = Variable<String>(bestMove);
+    }
+    map['pv'] = Variable<String>(pv);
+    map['depth'] = Variable<int>(depth);
+    map['nodes'] = Variable<int>(nodes);
+    map['second_done'] = Variable<bool>(secondDone);
+    if (!nullToAbsent || secondMove != null) {
+      map['second_move'] = Variable<String>(secondMove);
+    }
+    if (!nullToAbsent || secondCp != null) {
+      map['second_cp'] = Variable<int>(secondCp);
+    }
+    if (!nullToAbsent || secondMate != null) {
+      map['second_mate'] = Variable<int>(secondMate);
+    }
+    return map;
+  }
+
+  PositionEvalsCompanion toCompanion(bool nullToAbsent) {
+    return PositionEvalsCompanion(
+      gameId: Value(gameId),
+      ply: Value(ply),
+      terminal: terminal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(terminal),
+      cp: cp == null && nullToAbsent ? const Value.absent() : Value(cp),
+      mate: mate == null && nullToAbsent ? const Value.absent() : Value(mate),
+      bestMove: bestMove == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bestMove),
+      pv: Value(pv),
+      depth: Value(depth),
+      nodes: Value(nodes),
+      secondDone: Value(secondDone),
+      secondMove: secondMove == null && nullToAbsent
+          ? const Value.absent()
+          : Value(secondMove),
+      secondCp: secondCp == null && nullToAbsent
+          ? const Value.absent()
+          : Value(secondCp),
+      secondMate: secondMate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(secondMate),
+    );
+  }
+
+  factory PositionEval.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PositionEval(
+      gameId: serializer.fromJson<String>(json['gameId']),
+      ply: serializer.fromJson<int>(json['ply']),
+      terminal: serializer.fromJson<String?>(json['terminal']),
+      cp: serializer.fromJson<int?>(json['cp']),
+      mate: serializer.fromJson<int?>(json['mate']),
+      bestMove: serializer.fromJson<String?>(json['bestMove']),
+      pv: serializer.fromJson<String>(json['pv']),
+      depth: serializer.fromJson<int>(json['depth']),
+      nodes: serializer.fromJson<int>(json['nodes']),
+      secondDone: serializer.fromJson<bool>(json['secondDone']),
+      secondMove: serializer.fromJson<String?>(json['secondMove']),
+      secondCp: serializer.fromJson<int?>(json['secondCp']),
+      secondMate: serializer.fromJson<int?>(json['secondMate']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'gameId': serializer.toJson<String>(gameId),
+      'ply': serializer.toJson<int>(ply),
+      'terminal': serializer.toJson<String?>(terminal),
+      'cp': serializer.toJson<int?>(cp),
+      'mate': serializer.toJson<int?>(mate),
+      'bestMove': serializer.toJson<String?>(bestMove),
+      'pv': serializer.toJson<String>(pv),
+      'depth': serializer.toJson<int>(depth),
+      'nodes': serializer.toJson<int>(nodes),
+      'secondDone': serializer.toJson<bool>(secondDone),
+      'secondMove': serializer.toJson<String?>(secondMove),
+      'secondCp': serializer.toJson<int?>(secondCp),
+      'secondMate': serializer.toJson<int?>(secondMate),
+    };
+  }
+
+  PositionEval copyWith({
+    String? gameId,
+    int? ply,
+    Value<String?> terminal = const Value.absent(),
+    Value<int?> cp = const Value.absent(),
+    Value<int?> mate = const Value.absent(),
+    Value<String?> bestMove = const Value.absent(),
+    String? pv,
+    int? depth,
+    int? nodes,
+    bool? secondDone,
+    Value<String?> secondMove = const Value.absent(),
+    Value<int?> secondCp = const Value.absent(),
+    Value<int?> secondMate = const Value.absent(),
+  }) => PositionEval(
+    gameId: gameId ?? this.gameId,
+    ply: ply ?? this.ply,
+    terminal: terminal.present ? terminal.value : this.terminal,
+    cp: cp.present ? cp.value : this.cp,
+    mate: mate.present ? mate.value : this.mate,
+    bestMove: bestMove.present ? bestMove.value : this.bestMove,
+    pv: pv ?? this.pv,
+    depth: depth ?? this.depth,
+    nodes: nodes ?? this.nodes,
+    secondDone: secondDone ?? this.secondDone,
+    secondMove: secondMove.present ? secondMove.value : this.secondMove,
+    secondCp: secondCp.present ? secondCp.value : this.secondCp,
+    secondMate: secondMate.present ? secondMate.value : this.secondMate,
+  );
+  PositionEval copyWithCompanion(PositionEvalsCompanion data) {
+    return PositionEval(
+      gameId: data.gameId.present ? data.gameId.value : this.gameId,
+      ply: data.ply.present ? data.ply.value : this.ply,
+      terminal: data.terminal.present ? data.terminal.value : this.terminal,
+      cp: data.cp.present ? data.cp.value : this.cp,
+      mate: data.mate.present ? data.mate.value : this.mate,
+      bestMove: data.bestMove.present ? data.bestMove.value : this.bestMove,
+      pv: data.pv.present ? data.pv.value : this.pv,
+      depth: data.depth.present ? data.depth.value : this.depth,
+      nodes: data.nodes.present ? data.nodes.value : this.nodes,
+      secondDone: data.secondDone.present
+          ? data.secondDone.value
+          : this.secondDone,
+      secondMove: data.secondMove.present
+          ? data.secondMove.value
+          : this.secondMove,
+      secondCp: data.secondCp.present ? data.secondCp.value : this.secondCp,
+      secondMate: data.secondMate.present
+          ? data.secondMate.value
+          : this.secondMate,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PositionEval(')
+          ..write('gameId: $gameId, ')
+          ..write('ply: $ply, ')
+          ..write('terminal: $terminal, ')
+          ..write('cp: $cp, ')
+          ..write('mate: $mate, ')
+          ..write('bestMove: $bestMove, ')
+          ..write('pv: $pv, ')
+          ..write('depth: $depth, ')
+          ..write('nodes: $nodes, ')
+          ..write('secondDone: $secondDone, ')
+          ..write('secondMove: $secondMove, ')
+          ..write('secondCp: $secondCp, ')
+          ..write('secondMate: $secondMate')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    gameId,
+    ply,
+    terminal,
+    cp,
+    mate,
+    bestMove,
+    pv,
+    depth,
+    nodes,
+    secondDone,
+    secondMove,
+    secondCp,
+    secondMate,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PositionEval &&
+          other.gameId == this.gameId &&
+          other.ply == this.ply &&
+          other.terminal == this.terminal &&
+          other.cp == this.cp &&
+          other.mate == this.mate &&
+          other.bestMove == this.bestMove &&
+          other.pv == this.pv &&
+          other.depth == this.depth &&
+          other.nodes == this.nodes &&
+          other.secondDone == this.secondDone &&
+          other.secondMove == this.secondMove &&
+          other.secondCp == this.secondCp &&
+          other.secondMate == this.secondMate);
+}
+
+class PositionEvalsCompanion extends UpdateCompanion<PositionEval> {
+  final Value<String> gameId;
+  final Value<int> ply;
+  final Value<String?> terminal;
+  final Value<int?> cp;
+  final Value<int?> mate;
+  final Value<String?> bestMove;
+  final Value<String> pv;
+  final Value<int> depth;
+  final Value<int> nodes;
+  final Value<bool> secondDone;
+  final Value<String?> secondMove;
+  final Value<int?> secondCp;
+  final Value<int?> secondMate;
+  final Value<int> rowid;
+  const PositionEvalsCompanion({
+    this.gameId = const Value.absent(),
+    this.ply = const Value.absent(),
+    this.terminal = const Value.absent(),
+    this.cp = const Value.absent(),
+    this.mate = const Value.absent(),
+    this.bestMove = const Value.absent(),
+    this.pv = const Value.absent(),
+    this.depth = const Value.absent(),
+    this.nodes = const Value.absent(),
+    this.secondDone = const Value.absent(),
+    this.secondMove = const Value.absent(),
+    this.secondCp = const Value.absent(),
+    this.secondMate = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PositionEvalsCompanion.insert({
+    required String gameId,
+    required int ply,
+    this.terminal = const Value.absent(),
+    this.cp = const Value.absent(),
+    this.mate = const Value.absent(),
+    this.bestMove = const Value.absent(),
+    this.pv = const Value.absent(),
+    this.depth = const Value.absent(),
+    this.nodes = const Value.absent(),
+    this.secondDone = const Value.absent(),
+    this.secondMove = const Value.absent(),
+    this.secondCp = const Value.absent(),
+    this.secondMate = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : gameId = Value(gameId),
+       ply = Value(ply);
+  static Insertable<PositionEval> custom({
+    Expression<String>? gameId,
+    Expression<int>? ply,
+    Expression<String>? terminal,
+    Expression<int>? cp,
+    Expression<int>? mate,
+    Expression<String>? bestMove,
+    Expression<String>? pv,
+    Expression<int>? depth,
+    Expression<int>? nodes,
+    Expression<bool>? secondDone,
+    Expression<String>? secondMove,
+    Expression<int>? secondCp,
+    Expression<int>? secondMate,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (gameId != null) 'game_id': gameId,
+      if (ply != null) 'ply': ply,
+      if (terminal != null) 'terminal': terminal,
+      if (cp != null) 'cp': cp,
+      if (mate != null) 'mate': mate,
+      if (bestMove != null) 'best_move': bestMove,
+      if (pv != null) 'pv': pv,
+      if (depth != null) 'depth': depth,
+      if (nodes != null) 'nodes': nodes,
+      if (secondDone != null) 'second_done': secondDone,
+      if (secondMove != null) 'second_move': secondMove,
+      if (secondCp != null) 'second_cp': secondCp,
+      if (secondMate != null) 'second_mate': secondMate,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PositionEvalsCompanion copyWith({
+    Value<String>? gameId,
+    Value<int>? ply,
+    Value<String?>? terminal,
+    Value<int?>? cp,
+    Value<int?>? mate,
+    Value<String?>? bestMove,
+    Value<String>? pv,
+    Value<int>? depth,
+    Value<int>? nodes,
+    Value<bool>? secondDone,
+    Value<String?>? secondMove,
+    Value<int?>? secondCp,
+    Value<int?>? secondMate,
+    Value<int>? rowid,
+  }) {
+    return PositionEvalsCompanion(
+      gameId: gameId ?? this.gameId,
+      ply: ply ?? this.ply,
+      terminal: terminal ?? this.terminal,
+      cp: cp ?? this.cp,
+      mate: mate ?? this.mate,
+      bestMove: bestMove ?? this.bestMove,
+      pv: pv ?? this.pv,
+      depth: depth ?? this.depth,
+      nodes: nodes ?? this.nodes,
+      secondDone: secondDone ?? this.secondDone,
+      secondMove: secondMove ?? this.secondMove,
+      secondCp: secondCp ?? this.secondCp,
+      secondMate: secondMate ?? this.secondMate,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (gameId.present) {
+      map['game_id'] = Variable<String>(gameId.value);
+    }
+    if (ply.present) {
+      map['ply'] = Variable<int>(ply.value);
+    }
+    if (terminal.present) {
+      map['terminal'] = Variable<String>(terminal.value);
+    }
+    if (cp.present) {
+      map['cp'] = Variable<int>(cp.value);
+    }
+    if (mate.present) {
+      map['mate'] = Variable<int>(mate.value);
+    }
+    if (bestMove.present) {
+      map['best_move'] = Variable<String>(bestMove.value);
+    }
+    if (pv.present) {
+      map['pv'] = Variable<String>(pv.value);
+    }
+    if (depth.present) {
+      map['depth'] = Variable<int>(depth.value);
+    }
+    if (nodes.present) {
+      map['nodes'] = Variable<int>(nodes.value);
+    }
+    if (secondDone.present) {
+      map['second_done'] = Variable<bool>(secondDone.value);
+    }
+    if (secondMove.present) {
+      map['second_move'] = Variable<String>(secondMove.value);
+    }
+    if (secondCp.present) {
+      map['second_cp'] = Variable<int>(secondCp.value);
+    }
+    if (secondMate.present) {
+      map['second_mate'] = Variable<int>(secondMate.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PositionEvalsCompanion(')
+          ..write('gameId: $gameId, ')
+          ..write('ply: $ply, ')
+          ..write('terminal: $terminal, ')
+          ..write('cp: $cp, ')
+          ..write('mate: $mate, ')
+          ..write('bestMove: $bestMove, ')
+          ..write('pv: $pv, ')
+          ..write('depth: $depth, ')
+          ..write('nodes: $nodes, ')
+          ..write('secondDone: $secondDone, ')
+          ..write('secondMove: $secondMove, ')
+          ..write('secondCp: $secondCp, ')
+          ..write('secondMate: $secondMate, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $ArchivesTable archives = $ArchivesTable(this);
   late final $RecentUsersTable recentUsers = $RecentUsersTable(this);
+  late final $AnalysesTable analyses = $AnalysesTable(this);
+  late final $PositionEvalsTable positionEvals = $PositionEvalsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [archives, recentUsers];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    archives,
+    recentUsers,
+    analyses,
+    positionEvals,
+  ];
 }
 
 typedef $$ArchivesTableCreateCompanionBuilder = ArchivesCompanion Function({
@@ -1255,6 +2743,716 @@ typedef $$RecentUsersTableProcessedTableManager =
       RecentUser,
       PrefetchHooks Function()
     >;
+typedef $$AnalysesTableCreateCompanionBuilder = AnalysesCompanion Function({
+  required String gameId,
+  required String username,
+  required String gameJson,
+  required String engineId,
+  required String nnueName,
+  required int nodeBudget,
+  required int secondPassNodeBudget,
+  required int plyCount,
+  Value<bool> complete,
+  Value<bool> starred,
+  required DateTime createdAt,
+  required DateTime lastUsedAt,
+  Value<int> rowid,
+});
+typedef $$AnalysesTableUpdateCompanionBuilder = AnalysesCompanion Function({
+  Value<String> gameId,
+  Value<String> username,
+  Value<String> gameJson,
+  Value<String> engineId,
+  Value<String> nnueName,
+  Value<int> nodeBudget,
+  Value<int> secondPassNodeBudget,
+  Value<int> plyCount,
+  Value<bool> complete,
+  Value<bool> starred,
+  Value<DateTime> createdAt,
+  Value<DateTime> lastUsedAt,
+  Value<int> rowid,
+});
+
+class $$AnalysesTableFilterComposer
+    extends Composer<_$AppDatabase, $AnalysesTable> {
+  $$AnalysesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get gameId => $composableBuilder(
+    column: $table.gameId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get username => $composableBuilder(
+    column: $table.username,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get gameJson => $composableBuilder(
+    column: $table.gameJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get engineId => $composableBuilder(
+    column: $table.engineId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nnueName => $composableBuilder(
+    column: $table.nnueName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get nodeBudget => $composableBuilder(
+    column: $table.nodeBudget,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get secondPassNodeBudget => $composableBuilder(
+    column: $table.secondPassNodeBudget,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get plyCount => $composableBuilder(
+    column: $table.plyCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get complete => $composableBuilder(
+    column: $table.complete,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get starred => $composableBuilder(
+    column: $table.starred,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastUsedAt => $composableBuilder(
+    column: $table.lastUsedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AnalysesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AnalysesTable> {
+  $$AnalysesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get gameId => $composableBuilder(
+    column: $table.gameId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get username => $composableBuilder(
+    column: $table.username,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get gameJson => $composableBuilder(
+    column: $table.gameJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get engineId => $composableBuilder(
+    column: $table.engineId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nnueName => $composableBuilder(
+    column: $table.nnueName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get nodeBudget => $composableBuilder(
+    column: $table.nodeBudget,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get secondPassNodeBudget => $composableBuilder(
+    column: $table.secondPassNodeBudget,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get plyCount => $composableBuilder(
+    column: $table.plyCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get complete => $composableBuilder(
+    column: $table.complete,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get starred => $composableBuilder(
+    column: $table.starred,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastUsedAt => $composableBuilder(
+    column: $table.lastUsedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AnalysesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AnalysesTable> {
+  $$AnalysesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get gameId =>
+      $composableBuilder(column: $table.gameId, builder: (column) => column);
+
+  GeneratedColumn<String> get username =>
+      $composableBuilder(column: $table.username, builder: (column) => column);
+
+  GeneratedColumn<String> get gameJson =>
+      $composableBuilder(column: $table.gameJson, builder: (column) => column);
+
+  GeneratedColumn<String> get engineId =>
+      $composableBuilder(column: $table.engineId, builder: (column) => column);
+
+  GeneratedColumn<String> get nnueName =>
+      $composableBuilder(column: $table.nnueName, builder: (column) => column);
+
+  GeneratedColumn<int> get nodeBudget => $composableBuilder(
+    column: $table.nodeBudget,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get secondPassNodeBudget => $composableBuilder(
+    column: $table.secondPassNodeBudget,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get plyCount =>
+      $composableBuilder(column: $table.plyCount, builder: (column) => column);
+
+  GeneratedColumn<bool> get complete =>
+      $composableBuilder(column: $table.complete, builder: (column) => column);
+
+  GeneratedColumn<bool> get starred =>
+      $composableBuilder(column: $table.starred, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastUsedAt => $composableBuilder(
+    column: $table.lastUsedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$AnalysesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AnalysesTable,
+          AnalysisRow,
+          $$AnalysesTableFilterComposer,
+          $$AnalysesTableOrderingComposer,
+          $$AnalysesTableAnnotationComposer,
+          $$AnalysesTableCreateCompanionBuilder,
+          $$AnalysesTableUpdateCompanionBuilder,
+          (
+            AnalysisRow,
+            BaseReferences<_$AppDatabase, $AnalysesTable, AnalysisRow>,
+          ),
+          AnalysisRow,
+          PrefetchHooks Function()
+        > {
+  $$AnalysesTableTableManager(_$AppDatabase db, $AnalysesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AnalysesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AnalysesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AnalysesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> gameId = const Value.absent(),
+                Value<String> username = const Value.absent(),
+                Value<String> gameJson = const Value.absent(),
+                Value<String> engineId = const Value.absent(),
+                Value<String> nnueName = const Value.absent(),
+                Value<int> nodeBudget = const Value.absent(),
+                Value<int> secondPassNodeBudget = const Value.absent(),
+                Value<int> plyCount = const Value.absent(),
+                Value<bool> complete = const Value.absent(),
+                Value<bool> starred = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> lastUsedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AnalysesCompanion(
+                gameId: gameId,
+                username: username,
+                gameJson: gameJson,
+                engineId: engineId,
+                nnueName: nnueName,
+                nodeBudget: nodeBudget,
+                secondPassNodeBudget: secondPassNodeBudget,
+                plyCount: plyCount,
+                complete: complete,
+                starred: starred,
+                createdAt: createdAt,
+                lastUsedAt: lastUsedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String gameId,
+                required String username,
+                required String gameJson,
+                required String engineId,
+                required String nnueName,
+                required int nodeBudget,
+                required int secondPassNodeBudget,
+                required int plyCount,
+                Value<bool> complete = const Value.absent(),
+                Value<bool> starred = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime lastUsedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => AnalysesCompanion.insert(
+                gameId: gameId,
+                username: username,
+                gameJson: gameJson,
+                engineId: engineId,
+                nnueName: nnueName,
+                nodeBudget: nodeBudget,
+                secondPassNodeBudget: secondPassNodeBudget,
+                plyCount: plyCount,
+                complete: complete,
+                starred: starred,
+                createdAt: createdAt,
+                lastUsedAt: lastUsedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AnalysesTable, AnalysisRow>(table),
+                  BaseReferences<_$AppDatabase, $AnalysesTable, AnalysisRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AnalysesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AnalysesTable,
+      AnalysisRow,
+      $$AnalysesTableFilterComposer,
+      $$AnalysesTableOrderingComposer,
+      $$AnalysesTableAnnotationComposer,
+      $$AnalysesTableCreateCompanionBuilder,
+      $$AnalysesTableUpdateCompanionBuilder,
+      (AnalysisRow, BaseReferences<_$AppDatabase, $AnalysesTable, AnalysisRow>),
+      AnalysisRow,
+      PrefetchHooks Function()
+    >;
+typedef $$PositionEvalsTableCreateCompanionBuilder =
+    PositionEvalsCompanion Function({
+      required String gameId,
+      required int ply,
+      Value<String?> terminal,
+      Value<int?> cp,
+      Value<int?> mate,
+      Value<String?> bestMove,
+      Value<String> pv,
+      Value<int> depth,
+      Value<int> nodes,
+      Value<bool> secondDone,
+      Value<String?> secondMove,
+      Value<int?> secondCp,
+      Value<int?> secondMate,
+      Value<int> rowid,
+    });
+typedef $$PositionEvalsTableUpdateCompanionBuilder =
+    PositionEvalsCompanion Function({
+      Value<String> gameId,
+      Value<int> ply,
+      Value<String?> terminal,
+      Value<int?> cp,
+      Value<int?> mate,
+      Value<String?> bestMove,
+      Value<String> pv,
+      Value<int> depth,
+      Value<int> nodes,
+      Value<bool> secondDone,
+      Value<String?> secondMove,
+      Value<int?> secondCp,
+      Value<int?> secondMate,
+      Value<int> rowid,
+    });
+
+class $$PositionEvalsTableFilterComposer
+    extends Composer<_$AppDatabase, $PositionEvalsTable> {
+  $$PositionEvalsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get gameId => $composableBuilder(
+    column: $table.gameId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ply => $composableBuilder(
+    column: $table.ply,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get terminal => $composableBuilder(
+    column: $table.terminal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cp => $composableBuilder(
+    column: $table.cp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get mate => $composableBuilder(
+    column: $table.mate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bestMove => $composableBuilder(
+    column: $table.bestMove,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pv => $composableBuilder(
+    column: $table.pv,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get depth => $composableBuilder(
+    column: $table.depth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get nodes => $composableBuilder(
+    column: $table.nodes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get secondDone => $composableBuilder(
+    column: $table.secondDone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get secondMove => $composableBuilder(
+    column: $table.secondMove,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get secondCp => $composableBuilder(
+    column: $table.secondCp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get secondMate => $composableBuilder(
+    column: $table.secondMate,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PositionEvalsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PositionEvalsTable> {
+  $$PositionEvalsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get gameId => $composableBuilder(
+    column: $table.gameId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ply => $composableBuilder(
+    column: $table.ply,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get terminal => $composableBuilder(
+    column: $table.terminal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cp => $composableBuilder(
+    column: $table.cp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get mate => $composableBuilder(
+    column: $table.mate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bestMove => $composableBuilder(
+    column: $table.bestMove,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pv => $composableBuilder(
+    column: $table.pv,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get depth => $composableBuilder(
+    column: $table.depth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get nodes => $composableBuilder(
+    column: $table.nodes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get secondDone => $composableBuilder(
+    column: $table.secondDone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get secondMove => $composableBuilder(
+    column: $table.secondMove,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get secondCp => $composableBuilder(
+    column: $table.secondCp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get secondMate => $composableBuilder(
+    column: $table.secondMate,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PositionEvalsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PositionEvalsTable> {
+  $$PositionEvalsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get gameId =>
+      $composableBuilder(column: $table.gameId, builder: (column) => column);
+
+  GeneratedColumn<int> get ply =>
+      $composableBuilder(column: $table.ply, builder: (column) => column);
+
+  GeneratedColumn<String> get terminal =>
+      $composableBuilder(column: $table.terminal, builder: (column) => column);
+
+  GeneratedColumn<int> get cp =>
+      $composableBuilder(column: $table.cp, builder: (column) => column);
+
+  GeneratedColumn<int> get mate =>
+      $composableBuilder(column: $table.mate, builder: (column) => column);
+
+  GeneratedColumn<String> get bestMove =>
+      $composableBuilder(column: $table.bestMove, builder: (column) => column);
+
+  GeneratedColumn<String> get pv =>
+      $composableBuilder(column: $table.pv, builder: (column) => column);
+
+  GeneratedColumn<int> get depth =>
+      $composableBuilder(column: $table.depth, builder: (column) => column);
+
+  GeneratedColumn<int> get nodes =>
+      $composableBuilder(column: $table.nodes, builder: (column) => column);
+
+  GeneratedColumn<bool> get secondDone => $composableBuilder(
+    column: $table.secondDone,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get secondMove => $composableBuilder(
+    column: $table.secondMove,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get secondCp =>
+      $composableBuilder(column: $table.secondCp, builder: (column) => column);
+
+  GeneratedColumn<int> get secondMate => $composableBuilder(
+    column: $table.secondMate,
+    builder: (column) => column,
+  );
+}
+
+class $$PositionEvalsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PositionEvalsTable,
+          PositionEval,
+          $$PositionEvalsTableFilterComposer,
+          $$PositionEvalsTableOrderingComposer,
+          $$PositionEvalsTableAnnotationComposer,
+          $$PositionEvalsTableCreateCompanionBuilder,
+          $$PositionEvalsTableUpdateCompanionBuilder,
+          (
+            PositionEval,
+            BaseReferences<_$AppDatabase, $PositionEvalsTable, PositionEval>,
+          ),
+          PositionEval,
+          PrefetchHooks Function()
+        > {
+  $$PositionEvalsTableTableManager(_$AppDatabase db, $PositionEvalsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PositionEvalsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PositionEvalsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PositionEvalsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> gameId = const Value.absent(),
+                Value<int> ply = const Value.absent(),
+                Value<String?> terminal = const Value.absent(),
+                Value<int?> cp = const Value.absent(),
+                Value<int?> mate = const Value.absent(),
+                Value<String?> bestMove = const Value.absent(),
+                Value<String> pv = const Value.absent(),
+                Value<int> depth = const Value.absent(),
+                Value<int> nodes = const Value.absent(),
+                Value<bool> secondDone = const Value.absent(),
+                Value<String?> secondMove = const Value.absent(),
+                Value<int?> secondCp = const Value.absent(),
+                Value<int?> secondMate = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PositionEvalsCompanion(
+                gameId: gameId,
+                ply: ply,
+                terminal: terminal,
+                cp: cp,
+                mate: mate,
+                bestMove: bestMove,
+                pv: pv,
+                depth: depth,
+                nodes: nodes,
+                secondDone: secondDone,
+                secondMove: secondMove,
+                secondCp: secondCp,
+                secondMate: secondMate,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String gameId,
+                required int ply,
+                Value<String?> terminal = const Value.absent(),
+                Value<int?> cp = const Value.absent(),
+                Value<int?> mate = const Value.absent(),
+                Value<String?> bestMove = const Value.absent(),
+                Value<String> pv = const Value.absent(),
+                Value<int> depth = const Value.absent(),
+                Value<int> nodes = const Value.absent(),
+                Value<bool> secondDone = const Value.absent(),
+                Value<String?> secondMove = const Value.absent(),
+                Value<int?> secondCp = const Value.absent(),
+                Value<int?> secondMate = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PositionEvalsCompanion.insert(
+                gameId: gameId,
+                ply: ply,
+                terminal: terminal,
+                cp: cp,
+                mate: mate,
+                bestMove: bestMove,
+                pv: pv,
+                depth: depth,
+                nodes: nodes,
+                secondDone: secondDone,
+                secondMove: secondMove,
+                secondCp: secondCp,
+                secondMate: secondMate,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PositionEvalsTable, PositionEval>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PositionEvalsTable,
+                    PositionEval
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PositionEvalsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PositionEvalsTable,
+      PositionEval,
+      $$PositionEvalsTableFilterComposer,
+      $$PositionEvalsTableOrderingComposer,
+      $$PositionEvalsTableAnnotationComposer,
+      $$PositionEvalsTableCreateCompanionBuilder,
+      $$PositionEvalsTableUpdateCompanionBuilder,
+      (
+        PositionEval,
+        BaseReferences<_$AppDatabase, $PositionEvalsTable, PositionEval>,
+      ),
+      PositionEval,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1263,4 +3461,8 @@ class $AppDatabaseManager {
       $$ArchivesTableTableManager(_db, _db.archives);
   $$RecentUsersTableTableManager get recentUsers =>
       $$RecentUsersTableTableManager(_db, _db.recentUsers);
+  $$AnalysesTableTableManager get analyses =>
+      $$AnalysesTableTableManager(_db, _db.analyses);
+  $$PositionEvalsTableTableManager get positionEvals =>
+      $$PositionEvalsTableTableManager(_db, _db.positionEvals);
 }

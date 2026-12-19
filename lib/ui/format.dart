@@ -37,3 +37,19 @@ String timeClassName(TimeClass c) => switch (c) {
       TimeClass.daily => 'Daily',
       TimeClass.other => 'Other',
     };
+
+/// A stored evaluation for display, from White's point of view:
+/// "+1.25", "-0.40", "M3", "-M2", or the result for finished positions.
+String formatEval({String? terminal, int? cp, int? mate, required bool whiteToMove}) {
+  if (terminal == 'checkmate') return whiteToMove ? '0-1' : '1-0';
+  if (terminal == 'stalemate') return '½-½';
+  if (mate != null) return mate > 0 ? 'M$mate' : '-M${-mate}';
+  final pawns = (cp ?? 0) / 100;
+  return '${pawns >= 0 ? '+' : ''}${pawns.toStringAsFixed(2)}';
+}
+
+/// "2 min 5 s", "40 s".
+String formatDuration(Duration d) {
+  final s = d.inSeconds;
+  return s >= 60 ? '${s ~/ 60} min ${s % 60} s' : '$s s';
+}

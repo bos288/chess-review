@@ -1,0 +1,138 @@
+/// Reads and writes stored analyses (raw engine output, never labels).
+library;
+
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+
+import '../../chesscom/models.dart';
+import '../../engine/engine_config.dart' as config;
+import '../database.dart';
+
+/// The engine settings an analysis was made with.
+class EngineSettings {
+  const EngineSettings({
+    required this.engineId,
+    required this.nnueName,
+    required this.nodeBudget,
+    required this.secondPassNodeBudget,
+  });
+
+  static const current = EngineSettings(
+    engineId: config.engineId,
+    nnueName: config.nnueName,
+    nodeBudget: config.standardNodeBudget,
+    secondPassNodeBudget: config.secondPassNodeBudget,
+  );
+
+  final String engineId;
+  final String nnueName;
+  final int nodeBudget;
+  final int secondPassNodeBudget;
+
+  bool matches(AnalysisRow r) =>
+      r.engineId == engineId &&
+      r.nnueName == nnueName &&
+      r.nodeBudget == nodeBudget &&
+      r.secondPassNodeBudget == secondPassNodeBudget;
+}
+
+class AnalysisStore {
+  AnalysisStore(this._db, {DateTime Function()? clock})
+      : _now = clock ?? DateTime.now;
+
+  final AppDatabase _db;
+  final DateTime Function() _now;
+
+  Future<AnalysisRow?> get(String gameId) =>
+      (_db.select(_db.analyses)..where((a) => a.gameId.equals(gameId)))
+          .getSingleOrNull();
+
+  Stream<AnalysisRow?> watch(String gameId) =>
+      (_db.select(_db.analyses)..where((a) => a.gameId.equals(gameId)))
+          .watchSingleOrNull();
+
+  /// Ids of games with a complete analysis, for the "analysed" mark.
+  Stream<Set<String>> watchCompleteIds() =>
+      (_db.select(_db.analyses)..where((a) => a.complete.equals(true)))
+          .watch()
+          .map((rows) => {for (final r in rows) r.gameId});
+
+  /// Starts (or restarts) an analysis of [game] with [settings]. Any earlier
+  /// analysis of the same game and its positions are replaced, but a star
+  /// is kept.
+  Future<void> start(
+    ChessComGame game, {
+    required String username,
+    required int plyCount,
+    EngineSettings settings = EngineSettings.current,
+  }) =>
+      _db.transaction(() async {
+        final old = await get(game.id);
+        await (_db.delete(_db.positionEvals)
+              ..where((p) => p.gameId.equals(game.id)))
+            .go();
+        final now = _now();
+        await _db.into(_db.analyses).insertOnConflictUpdate(
+              AnalysesCompanion.insert(
+                gameId: game.id,
+                username: username.toLowerCase(),
+                gameJson: jsonEncode(game.raw),
+                engineId: settings.engineId,
+                nnueName: settings.nnueName,
+                nodeBudget: settings.nodeBudget,
+                secondPassNodeBudget: settings.secondPassNodeBudget,
+                plyCount: plyCount,
+                complete: const Value(false),
+                starred: Value(old?.starred ?? false),
+                createdAt: now,
+                lastUsedAt: now,
+              ),
+            );
+      });
+
+  Future<List<PositionEval>> positions(String gameId) =>
+      (_db.select(_db.positionEvals)
+            ..where((p) => p.gameId.equals(gameId))
+            ..orderBy([(p) => OrderingTerm.asc(p.ply)]))
+          .get();
+
+  Stream<List<PositionEval>> watchPositions(String gameId) =>
+      (_db.select(_db.positionEvals)
+            ..where((p) => p.gameId.equals(gameId))
+            ..orderBy([(p) => OrderingTerm.asc(p.ply)]))
+          .watch();
+
+  /// Saves pass-1 output for one position (replacing any earlier one).
+  Future<void> savePass1(PositionEvalsCompanion row) =>
+      _db.into(_db.positionEvals).insertOnConflictUpdate(row);
+
+  /// Saves pass-2 output for one position.
+  Future<void> savePass2(
+    String gameId,
+    int ply, {
+    String? secondMove,
+    int? secondCp,
+    int? secondMate,
+  }) =>
+      (_db.update(_db.positionEvals)
+            ..where((p) => p.gameId.equals(gameId) & p.ply.equals(ply)))
+          .write(PositionEvalsCompanion(
+        secondDone: const Value(true),
+        secondMove: Value(secondMove),
+        secondCp: Value(secondCp),
+        secondMate: Value(secondMate),
+      ));
+
+  Future<void> markComplete(String gameId) =>
+      (_db.update(_db.analyses)..where((a) => a.gameId.equals(gameId)))
+          .write(const AnalysesCompanion(complete: Value(true)));
+
+  Future<void> touch(String gameId) =>
+      (_db.update(_db.analyses)..where((a) => a.gameId.equals(gameId)))
+          .write(AnalysesCompanion(lastUsedAt: Value(_now())));
+
+  Future<void> setStarred(String gameId, bool starred) =>
+      (_db.update(_db.analyses)..where((a) => a.gameId.equals(gameId)))
+          .write(AnalysesCompanion(starred: Value(starred)));
+}
