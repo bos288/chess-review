@@ -75,7 +75,11 @@ class GameAnalyzer {
       final fen = g.fens[ply];
       final r = await engine.analyse(fen,
           nodes: settings.secondPassNodeBudget, multiPv: 2);
-      final second = r.lines.length > 1 ? r.lines[1] : null;
+      // The best line that doesn't start with the played move: usually line
+      // 2, but this search may rank another move above the played one.
+      final played = g.moves[ply];
+      final second =
+          r.lines.where((l) => l.pv.isNotEmpty && l.pv.first != played).firstOrNull;
       final score = second?.score
           .forWhite(whiteToMove: GamePositions.whiteToMove(fen));
       await _store.savePass2(

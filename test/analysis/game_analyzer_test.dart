@@ -23,7 +23,7 @@ ChessComGame game() => ChessComGame.fromJson({
 /// Its best move is the played move at even plies (White) and a different
 /// move at odd plies (Black).
 class ScriptedEngine implements PositionEvaluator {
-  ScriptedEngine({this.failAfter = 1 << 30});
+  ScriptedEngine({this.failAfter = 1 << 30, this.multiPvPrefersOther = false});
 
   static final _game = GamePositions.fromPgn(scholarsMate);
   static final _plyOf = {
@@ -31,6 +31,9 @@ class ScriptedEngine implements PositionEvaluator {
   };
 
   final int failAfter;
+
+  /// With MultiPV 2, rank another move (+30) above the best move (+20).
+  final bool multiPvPrefersOther;
   final calls = <({int ply, int multiPv})>[];
 
   @override
@@ -40,6 +43,18 @@ class ScriptedEngine implements PositionEvaluator {
     final ply = _plyOf[fen]!;
     calls.add((ply: ply, multiPv: multiPv));
     final best = ply.isEven ? _game.moves[ply] : 'a7a6';
+    if (multiPv == 2 && multiPvPrefersOther) {
+      return EngineResult(
+        lines: [
+          UciInfo(depth: 18, multiPv: 1, score: const UciScore.cp(30),
+              pv: const ['h2h3'], nodes: nodes),
+          UciInfo(depth: 18, multiPv: 2, score: const UciScore.cp(20),
+              pv: [best], nodes: nodes),
+        ],
+        bestMove: 'h2h3',
+        elapsed: const Duration(milliseconds: 10),
+      );
+    }
     return EngineResult(
       lines: [
         for (var k = 1; k <= multiPv; k++)
@@ -93,6 +108,15 @@ void main() {
     final row = (await store.get('1'))!;
     expect(row.complete, isTrue);
     expect(row.username, 'w');
+  });
+
+  test('pass 2 keeps the best line that is not the played move', () async {
+    await analyzer
+        .run(game(), ScriptedEngine(multiPvPrefersOther: true), username: 'w')
+        .drain<void>();
+    final evals = await store.positions('1');
+    expect(evals[0].secondMove, 'h2h3');
+    expect(evals[0].secondCp, 30);
   });
 
   test('an interrupted analysis resumes without repeating work', () async {

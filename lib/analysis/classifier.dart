@@ -1,0 +1,237 @@
+/// Labels each move of an analysed game the way chess.com's Game Review does.
+///
+/// The rules are adapted from WintrChess (https://github.com/WintrCat/wintrchess,
+/// GPL-3.0, by WintrCat) and reconciled with the decisions in CLAUDE.md. Where
+/// they differ, CLAUDE.md wins:
+/// - Thresholds are chess.com's published expected-points table, and "best"
+///   is only the engine's own move (WintrChess also calls a loss < 0.01 best).
+/// - A blunder must lose material or allow a forced mate, or it is called a
+///   mistake (chess.com's published rule; WintrChess has no such check).
+/// - Great needs the best alternative to lose ≥ [greatMinGap] (WintrChess:
+///   0.10), and may be a defensive move (WintrChess requires not being worse
+///   afterwards).
+/// - Brilliant finds the sacrifice with static exchange evaluation rather than
+///   WintrChess's attacker/defender counting, and leaves out its trapped-piece
+///   and counter-threat checks.
+/// - Miss is ours: WintrChess has no such label.
+/// All numbers live in thresholds.dart.
+library;
+
+import 'dart:math' as math;
+
+import 'package:dartchess/dartchess.dart';
+
+import '../data/database.dart';
+import 'game_positions.dart';
+import 'see.dart';
+import 'thresholds.dart';
+import 'win_probability.dart';
+
+enum MoveLabel {
+  brilliant,
+  great,
+  best,
+  excellent,
+  good,
+  book,
+  inaccuracy,
+  mistake,
+  miss,
+  blunder,
+}
+
+class MoveClassifier {
+  MoveClassifier(this.game, this.evals, {required this.bookPlies});
+
+  final GamePositions game;
+
+  /// Stored engine output by ply.
+  final Map<int, PositionEval> evals;
+
+  /// Moves `0 .. bookPlies - 1` are book.
+  final int bookPlies;
+
+  final _positions = <int, Chess>{};
+
+  /// The label of move [ply], or null until the positions before and after
+  /// it have both been evaluated.
+  MoveLabel? classify(int ply) {
+    if (ply < bookPlies) return MoveLabel.book;
+    final before = evals[ply], after = evals[ply + 1];
+    if (before == null || after == null) return null;
+    if (after.terminal == 'checkmate') return MoveLabel.best;
+
+    final white = GamePositions.whiteToMove(game.fens[ply]);
+    final winBefore = moverWin(ply, ply);
+    final winAfter = moverWin(ply, ply + 1);
+    final loss = math.max(0.0, winBefore - winAfter);
+
+    var label = before.bestMove == game.moves[ply]
+        ? MoveLabel.best
+        : _byLoss(before, after, white, loss);
+
+    if (label == MoveLabel.best && _isGreat(ply, winBefore)) {
+      label = MoveLabel.great;
+    }
+    if (loss <= brilliantMaxLoss &&
+        (label == MoveLabel.best ||
+            label == MoveLabel.great ||
+            label == MoveLabel.excellent) &&
+        _isBrilliant(ply, winBefore, winAfter)) {
+      label = MoveLabel.brilliant;
+    }
+    if ((label == MoveLabel.mistake || label == MoveLabel.blunder) &&
+        _isMiss(ply, winBefore, winAfter, loss)) {
+      return MoveLabel.miss;
+    }
+    if (label == MoveLabel.blunder && !_losesMaterialOrAllowsMate(ply, after)) {
+      label = MoveLabel.mistake;
+    }
+    return label;
+  }
+
+  /// Expected points of the player who makes move [moverPly], in the position
+  /// at [ply]. Needs `evals[ply]`.
+  double moverWin(int moverPly, int ply) {
+    final e = evals[ply]!;
+    final w = storedWhiteWin(
+      terminal: e.terminal,
+      cp: e.cp,
+      mate: e.mate,
+      whiteToMove: GamePositions.whiteToMove(game.fens[ply]),
+    );
+    return GamePositions.whiteToMove(game.fens[moverPly]) ? w : 1 - w;
+  }
+
+  MoveLabel _byLoss(
+      PositionEval before, PositionEval after, bool white, double loss) {
+    // Still mating: grade by how many moves longer the mate became.
+    final mateBefore = _moverMate(before, white);
+    final mateAfter = _moverMate(after, white);
+    if (mateBefore != null && mateBefore > 0 && mateAfter != null && mateAfter > 0) {
+      final delay = mateAfter - (mateBefore - 1);
+      if (delay <= 0) return MoveLabel.best;
+      if (delay <= mateDelayExcellent) return MoveLabel.excellent;
+      if (delay <= mateDelayGood) return MoveLabel.good;
+      return MoveLabel.inaccuracy;
+    }
+    if (loss <= excellentMaxLoss) return MoveLabel.excellent;
+    if (loss <= goodMaxLoss) return MoveLabel.good;
+    if (loss <= inaccuracyMaxLoss) return MoveLabel.inaccuracy;
+    if (loss <= mistakeMaxLoss) return MoveLabel.mistake;
+    return MoveLabel.blunder;
+  }
+
+  /// Forced mate in moves from the mover's side: positive if they mate.
+  static int? _moverMate(PositionEval e, bool white) =>
+      e.mate == null ? null : (white ? e.mate : -e.mate!);
+
+  /// Great: the best move, and every alternative is much worse.
+  bool _isGreat(int ply, double winBefore) {
+    final e = evals[ply]!;
+    if (!e.secondDone || e.secondMove == null) return false; // no alternative
+    final pos = position(ply);
+    final move = _move(ply);
+    if (pos.isCheck) return false; // answering a check
+    if (move.promotion == Role.queen) return false;
+    // Taking a piece that was simply hanging (a recapture, say) is obvious.
+    if (pos.board.pieceAt(move.to) != null &&
+        see(pos.board, move.to, pos.turn) > 0) {
+      return false;
+    }
+    final white = pos.turn == Side.white;
+    final second = storedWhiteWin(
+        terminal: null, cp: e.secondCp, mate: e.secondMate, whiteToMove: white);
+    return winBefore - (white ? second : 1 - second) >= greatMinGap;
+  }
+
+  /// Brilliant: a good move that leaves material the opponent can win by
+  /// exchange, played while the game was still open.
+  bool _isBrilliant(int ply, double winBefore, double winAfter) {
+    if (winBefore >= brilliantMaxWinBefore || winAfter < brilliantMinWinAfter) {
+      return false;
+    }
+    final pos = position(ply);
+    final move = _move(ply);
+    if (pos.isCheck || move.promotion != null) return false;
+    if (pos.legalMoves.values.fold(0, (n, s) => n + s.size) <= 1) return false;
+
+    final mover = pos.turn;
+    final after = pos.play(move);
+    final unsafeBefore = unsafePieces(pos.board, mover).toSet();
+    final unsafeAfter =
+        unsafePieces(after.board, mover, margin: _capturedValue(pos, move));
+    if (unsafeAfter.isEmpty) return false;
+    // A move that rescues pieces isn't a sacrifice, unless it gives check.
+    if (!after.isCheck && unsafeAfter.length < unsafeBefore.length) {
+      return false;
+    }
+    // Pieces left hanging before the opponent's last move were sacrificed
+    // earlier; don't count them again.
+    final unsafeEarlier = ply > 0
+        ? unsafePieces(position(ply - 1).board, mover).toSet()
+        : const <Square>{};
+    bool fresh(Square sq) {
+      // The moved piece: a sacrifice only if it was safe where it stood
+      // (otherwise it's fleeing or a desperado).
+      if (sq == move.to) return !unsafeBefore.contains(move.from);
+      return !unsafeBefore.contains(sq) || !unsafeEarlier.contains(sq);
+    }
+
+    return unsafeAfter.any(fresh);
+  }
+
+  /// Miss: the opponent's last move handed over a real chance, and this move
+  /// gave it back, without being worse than that (then it's just a mistake).
+  bool _isMiss(int ply, double winBefore, double winAfter, double loss) {
+    if (ply == 0 || ply - 1 < bookPlies || loss < missMinLoss) return false;
+    if (evals[ply - 1] == null) return false;
+    final winStart = moverWin(ply, ply - 1);
+    return winBefore - winStart >= missMinOpponentLoss &&
+        winAfter >= winStart - missMaxBelowStart;
+  }
+
+  /// chess.com's blunder rule: the move allows a forced mate, throws the
+  /// game away by stalemate, or loses material along the engine's line.
+  bool _losesMaterialOrAllowsMate(int ply, PositionEval after) {
+    Position pos = position(ply);
+    final mover = pos.turn;
+    final mate = _moverMate(after, mover == Side.white);
+    if (mate != null && mate < 0) return true;
+    if (after.terminal == 'stalemate') return true;
+
+    final start = materialBalance(pos.board, mover);
+    final move = _move(ply);
+    pos = pos.play(move);
+    var lastTo = move.to;
+    final line = after.pv.split(' ').where((s) => s.isNotEmpty);
+    for (final uci in line.take(blunderLookaheadPlies)) {
+      final m = Move.parse(uci);
+      if (m is! NormalMove || !pos.isLegal(m)) break;
+      pos = pos.play(m);
+      lastTo = m.to;
+    }
+    // Settle an exchange the line stops in the middle of.
+    final pending = math.max(0, see(pos.board, lastTo, pos.turn));
+    final end = materialBalance(pos.board, mover) +
+        (pos.turn == mover ? pending : -pending);
+    return start - end >= blunderMinMaterialLoss;
+  }
+
+  Chess position(int ply) => _positions[ply] ??=
+      Chess.fromSetup(Setup.parseFen(game.fens[ply]));
+
+  NormalMove _move(int ply) => Move.parse(game.moves[ply])! as NormalMove;
+
+  /// Value of the piece [move] captures, en passant included.
+  static int _capturedValue(Position pos, NormalMove move) {
+    final victim = pos.board.pieceAt(move.to);
+    if (victim != null && victim.color != pos.turn) {
+      return pieceValue(victim.role);
+    }
+    if (pos.board.pawns.has(move.from) && move.from.file != move.to.file) {
+      return 1; // en passant
+    }
+    return 0;
+  }
+}

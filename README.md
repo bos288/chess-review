@@ -33,3 +33,11 @@ This app includes:
 - [dartchess](https://github.com/lichess-org/dartchess) and
   [chessground](https://github.com/lichess-org/flutter-chessground)
   (GPL-3.0)
+- Opening names and book positions from
+  [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)
+  (CC0), converted by `tool/build_openings.dart`
+
+Move classification is adapted from
+[WintrChess](https://github.com/WintrCat/wintrchess) by WintrCat (GPL-3.0).
+Accuracy follows [Lichess's published method](https://lichess.org/page/accuracy),
+reimplemented (no Lichess code is included).

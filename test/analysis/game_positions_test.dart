@@ -20,6 +20,14 @@ void main() {
     expect(GamePositions.whiteToMove(g.fens[1]), isFalse);
   });
 
+  test('castling is written the way engines write it', () {
+    final g = GamePositions.fromPgn(
+        '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O d6 5. d3 Bg4 6. Nc3 Qd7 '
+        '7. Be3 O-O-O *');
+    expect(g.moves[6], 'e1g1');
+    expect(g.moves[13], 'e8c8');
+  });
+
   test('real chess.com PGN with clock comments', () {
     final j = jsonDecode(File('test/fixtures/month_2024_01.json')
         .readAsStringSync()) as Map<String, dynamic>;

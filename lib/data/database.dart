@@ -92,7 +92,8 @@ class PositionEvals extends Table {
   IntColumn get depth => integer().withDefault(const Constant(0))();
   IntColumn get nodes => integer().withDefault(const Constant(0))();
 
-  // Pass 2 (MultiPV 2), only for candidate positions.
+  // Pass 2 (MultiPV 2), only for candidate positions: the best line that
+  // doesn't start with the played move (White's point of view).
   BoolColumn get secondDone => boolean().withDefault(const Constant(false))();
   TextColumn get secondMove => text().nullable()();
   IntColumn get secondCp => integer().nullable()();

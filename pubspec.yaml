@@ -73,6 +73,8 @@ flutter:
   assets:
     # Stockfish network, fetched by `dart run tool/fetch_nnue.dart`.
     - assets/nnue/
+    # Book positions, built by `dart run tool/build_openings.dart`.
+    - assets/openings/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

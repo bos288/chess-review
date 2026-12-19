@@ -37,7 +37,7 @@ class GamePositions {
       if (move == null) {
         throw FormatException('Illegal move ${node.san} at ply $ply');
       }
-      moves.add(move.uci);
+      moves.add(engineUci(pos, move));
       sans.add(node.san);
       pos = pos.play(move);
       fens.add(pos.fen);
@@ -57,6 +57,20 @@ class GamePositions {
   final Position finalPosition;
 
   int get plyCount => moves.length;
+
+  /// [move] in UCI as engines write it. dartchess encodes castling as the
+  /// king capturing its own rook (`e1h1`); Stockfish, like standard UCI,
+  /// writes the king's two-square move (`e1g1`). dartchess accepts both
+  /// forms when playing a move.
+  static String engineUci(Position pos, Move move) {
+    if (move is NormalMove &&
+        pos.board.kings.has(move.from) &&
+        pos.board.bySide(pos.turn).has(move.to)) {
+      final file = move.to > move.from ? File.g : File.c;
+      return move.from.name + Square.fromCoords(file, move.from.rank).name;
+    }
+    return move.uci;
+  }
 
   /// True if White is to move in `fens[ply]`.
   static bool whiteToMove(String fen) => fen.split(' ')[1] == 'w';

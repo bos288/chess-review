@@ -2,12 +2,14 @@
 /// [httpClientProvider] with in-memory and mock versions.
 library;
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import 'chesscom/chesscom_api.dart';
 import 'data/database.dart';
 import 'analysis/game_analyzer.dart';
+import 'analysis/openings.dart';
 import 'data/repositories/analysis_store.dart';
 import 'data/repositories/archive_repository.dart';
 
@@ -66,3 +68,8 @@ final positionEvalsProvider =
     StreamProvider.autoDispose.family<List<PositionEval>, String>(
   (ref, gameId) => ref.watch(analysisStoreProvider).watchPositions(gameId),
 );
+
+/// Book positions and opening names, loaded once from the bundled asset.
+final openingBookProvider = FutureProvider<OpeningBook>((ref) async =>
+    OpeningBook.parse(
+        await rootBundle.loadString('assets/openings/openings.tsv')));
