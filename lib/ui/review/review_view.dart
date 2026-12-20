@@ -664,6 +664,10 @@ class _MovePanel extends StatelessWidget {
                 ),
               ],
             ),
+            if (review?.reason case final reason?) ...[
+              const SizedBox(height: 8),
+              Text(reason, style: text.bodyMedium),
+            ],
             const SizedBox(height: 8),
             Text(
               before != null && after != null

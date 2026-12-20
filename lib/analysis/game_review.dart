@@ -18,7 +18,11 @@ class MoveReview {
     required this.winBefore,
     required this.winAfter,
     required this.accuracy,
+    this.reason,
   });
+
+  /// Why a brilliant or great move got its label, in one or two sentences.
+  final String? reason;
 
   final int ply;
 
@@ -118,6 +122,7 @@ GameReview reviewGame(
           mover(winPercent(ply)),
           mover(winPercent(ply + 1)),
         ),
+        reason: classifier.reason(ply, label),
       ),
     );
   }

@@ -128,6 +128,20 @@ void main() {
     test('alternatives nearly as good',
         () => expect(withSecond(0), MoveLabel.best));
     test('no second pass', () => expect(withSecond(null), MoveLabel.best));
+    test('names the next best move and what it would cost', () {
+      final c = MoveClassifier(
+          GamePositions.fromPgn(ruy),
+          {
+            4: ev(4, cp: 30, best: 'f1b5', secondMove: 'd2d4', secondCp: -200),
+            5: ev(5, cp: 30),
+          },
+          bookPlies: 0);
+      final l = c.classify(4)!;
+      expect(l, MoveLabel.great);
+      expect(c.reason(4, l),
+          'The only good move. The next best, d4, would have dropped your '
+          'winning chances from 53% to 32%.');
+    });
     test('taking a hanging piece is never great', () {
       expect(
           label('1. e4 e5 2. Ba6 bxa6 *', [
@@ -149,6 +163,24 @@ void main() {
     });
     test('not when already completely winning', () {
       expect(legallAt(900), MoveLabel.best);
+    });
+    test('says what was sacrificed', () {
+      final g = GamePositions.fromPgn(legall);
+      final c = MoveClassifier(
+          g, {8: ev(8, cp: 150, best: 'f3e5'), 9: ev(9, cp: 150)},
+          bookPlies: 0);
+      final l = c.classify(8)!;
+      expect(c.reason(8, l),
+          'A sacrifice: the queen on d1 and the knight on e5 can be taken, '
+          'but taking them is bad for Black.');
+    });
+    test('a piece the check stops the opponent taking is not offered', () {
+      // 4.f3 attacks the knight on e4, but after 4...Qh4+ fxe4 is illegal:
+      // chess.com calls the check great, not brilliant (game01, move 7).
+      expect(
+          label('1. e4 e5 2. d4 Nf6 3. dxe5 Nxe4 4. f3 Qh4+ *',
+              [ev(7, cp: -150, best: 'd8h4'), ev(8, cp: -150)], 7),
+          MoveLabel.best);
     });
     test('an even trade is no sacrifice', () {
       expect(

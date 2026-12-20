@@ -188,7 +188,15 @@ class MoveClassifier {
       whiteToMove: white,
       slope: _slope(white),
     );
-    return winBefore - (white ? second : 1 - second) >= tuning.greatGap;
+    final moverSecond = white ? second : 1 - second;
+    if (winBefore - moverSecond < tuning.greatGap) return false;
+    final san = _san(pos, e.secondMove!);
+    _reasons[ply] = san == null
+        ? 'The only good move: every alternative was much worse.'
+        : 'The only good move. The next best, $san, would have dropped '
+              'your winning chances from ${_pct(winBefore)} to '
+              '${_pct(moverSecond)}.';
+    return true;
   }
 
   /// Brilliant: a good move that leaves material the opponent can win by
@@ -206,11 +214,20 @@ class MoveClassifier {
     final mover = pos.turn;
     final after = pos.play(move);
     final unsafeBefore = unsafePieces(pos.board, mover).toSet();
-    final unsafeAfter = unsafePieces(
-      after.board,
-      mover,
-      margin: _capturedValue(pos, move),
+    // Only pieces the opponent can legally take now: after a check, a piece
+    // "hanging" to a capture that doesn't answer the check isn't offered.
+    final captures = after.legalMoves.values.fold(
+      SquareSet.empty,
+      (all, dests) => all.union(dests),
     );
+    final unsafeAfter = [
+      for (final sq in unsafePieces(
+        after.board,
+        mover,
+        margin: _capturedValue(pos, move),
+      ))
+        if (captures.has(sq)) sq,
+    ];
     if (unsafeAfter.isEmpty) return false;
     // A move that rescues pieces isn't a sacrifice, unless it gives check.
     if (!after.isCheck && unsafeAfter.length < unsafeBefore.length) {
@@ -228,7 +245,40 @@ class MoveClassifier {
       return !unsafeBefore.contains(sq) || !unsafeEarlier.contains(sq);
     }
 
-    return unsafeAfter.any(fresh);
+    final sacrificed = unsafeAfter.where(fresh).toList();
+    if (sacrificed.isEmpty) return false;
+    final pieces = [
+      for (final sq in sacrificed)
+        'the ${after.board.roleAt(sq)!.name} on ${sq.name}',
+    ];
+    final them = mover == Side.white ? 'Black' : 'White';
+    final which = pieces.length == 1
+        ? pieces.single
+        : '${pieces.sublist(0, pieces.length - 1).join(', ')} and ${pieces.last}';
+    _reasons[ply] =
+        'A sacrifice: $which can be taken, but taking '
+        '${pieces.length == 1 ? 'it' : 'them'} is bad for $them.';
+    return true;
+  }
+
+  /// Why move [ply] got its label, for brilliant and great moves; null for
+  /// the rest. Valid after [classify] has labelled it.
+  String? reason(int ply, MoveLabel label) =>
+      label == MoveLabel.brilliant || label == MoveLabel.great
+      ? _reasons[ply]
+      : null;
+
+  final _reasons = <int, String>{};
+
+  static String _pct(double win) => '${(win * 100).round()}%';
+
+  /// [uci] (engine notation, castling as e1g1) in SAN from [pos].
+  static String? _san(Position pos, String uci) {
+    final m = Move.parse(uci);
+    if (m is! NormalMove) return null;
+    final move = pos.normalizeMove(m);
+    if (!pos.isLegal(move)) return null;
+    return pos.makeSan(move).$2;
   }
 
   /// Miss: the opponent's last move handed over a real chance, and this move
