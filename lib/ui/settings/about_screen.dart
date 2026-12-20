@@ -41,8 +41,7 @@ class AboutScreen extends StatelessWidget {
               'Chess rules and the board, by lichess (GPL-3.0)'),
           credit('Pieces', 'cburnett piece set by Colin M.L. Burnett (GPL-2.0+)'),
           credit('Openings', 'lichess-org/chess-openings (CC0)'),
-          credit('Sounds',
-              '"sfx" set by Enigmahack, from Lichess (AGPL-3.0-or-later)'),
+          credit('Sounds', 'Impact Sounds by Kenney, kenney.nl (CC0)'),
           credit('Move classification',
               'Adapted from WintrChess by WintrCat (GPL-3.0)'),
           credit('Accuracy', 'Lichess\'s published accuracy method, '

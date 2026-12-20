@@ -1,5 +1,5 @@
-/// Move and capture sounds for stepping through a review: the "sfx" set by
-/// Enigmahack from Lichess (AGPL-3.0-or-later; see assets/sounds/README.md).
+/// Move and capture sounds for stepping through a review: wooden knocks
+/// from Kenney's Impact Sounds (CC0; see assets/sounds/README.md).
 /// They mix with other audio and, on iOS, stay quiet when the ring/silent
 /// switch is on.
 library;
@@ -23,12 +23,12 @@ class MoveSounds {
       respectSilence: true,
     ).build();
     _move = await AudioPool.create(
-      source: AssetSource('sounds/move.mp3'),
+      source: AssetSource('sounds/move.wav'),
       maxPlayers: 3,
       audioContext: context,
     );
     _capture = await AudioPool.create(
-      source: AssetSource('sounds/capture.mp3'),
+      source: AssetSource('sounds/capture.wav'),
       maxPlayers: 3,
       audioContext: context,
     );
