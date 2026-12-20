@@ -49,3 +49,6 @@ app.*.map.json
 
 # Stockfish NNUE network: ~98 MB, fetched by `dart run tool/fetch_nnue.dart`
 /assets/nnue/*.nnue
+
+# Saved chess.com review pages used for calibration (never commit)
+/calibrgames/
