@@ -16,7 +16,8 @@ const _base = 'https://api.chess.com/pub';
 
 /// chess.com asks automated clients to identify themselves.
 const defaultUserAgent =
-    'chess_review/0.1 (open-source on-device game review app; Flutter)';
+    'chess_review/0.1 (open-source on-device game review app; '
+    'https://github.com/bos288/chess-review)';
 
 class UserNotFound implements Exception {
   const UserNotFound(this.username);

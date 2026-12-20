@@ -4,7 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 /// Public repository; set when it is published (before any store upload).
-const sourceUrl = '';
+const sourceUrl = 'https://github.com/bos288/chess-review';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
