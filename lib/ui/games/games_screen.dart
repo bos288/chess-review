@@ -63,7 +63,6 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(mine ? 'Your profile' : 'Profile'),
         actions: [
           IconButton(
             tooltip: 'Search players',
