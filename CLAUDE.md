@@ -52,7 +52,7 @@ A Flutter app for Android and iOS that analyses **finished** chess.com games **o
 - **Summary:** each player's accuracy, using **Lichess's published accuracy formula**, except the blend of its two means is 0.9 volatility-weighted and 0.1 harmonic, not half and half (calibrated: Lichess's blend reads about 4 points below chess.com), plus label counts. **No estimated game rating**, since there's no credible model for it. Revisit only with measured data.
 
 ### chess.com data
-- Published-Data API: `/pub/player/{username}/games/archives` and `/pub/player/{username}/games/{YYYY}/{MM}`. The username must be lowercase. Send a descriptive `User-Agent` and fetch archives one at a time. There is **no endpoint for fetching a single game by ID**, and unofficial endpoints must not be used.
+- Published-Data API: `/pub/player/{username}/games/archives` and `/pub/player/{username}/games/{YYYY}/{MM}`. The username must be lowercase. Send a descriptive `User-Agent` and fetch archives one at a time. Players' pictures and titles come from `/pub/player/{username}` (own queue, cached in the `Profiles` table for a week; the pictures themselves load from the URL it gives, on chess.com's image host). There is **no endpoint for fetching a single game by ID**, and unofficial endpoints must not be used.
 - **Home screen:** the most recent games (the current month, plus the previous month if the current one has few games).
 - **Finding older games:** a month picker with an opponent filter, and "paste game link", which scans monthly archives backwards with progress and a cancel button.
 - Standard chess only (`rules == "chess"`). Exclude chess960 and other variants. Include all time classes, with a filter.

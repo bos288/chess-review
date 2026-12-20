@@ -1,0 +1,53 @@
+/// A player's chess.com picture and title, fetched (and cached) on demand.
+library;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../providers.dart';
+import 'fade_rise.dart';
+
+class ProfileAvatar extends ConsumerWidget {
+  const ProfileAvatar({
+    super.key,
+    required this.username,
+    this.white = false,
+    this.size = 28,
+  });
+
+  final String username;
+  final bool white;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => PlayerAvatar(
+    name: username,
+    white: white,
+    size: size,
+    imageUrl: ref
+        .watch(profileProvider(username.toLowerCase()))
+        .value
+        ?.avatarUrl,
+  );
+}
+
+/// The player's title badge, or nothing.
+class ProfileTitle extends ConsumerWidget {
+  const ProfileTitle({super.key, required this.username});
+
+  final String username;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final title = ref
+        .watch(profileProvider(username.toLowerCase()))
+        .value
+        ?.title;
+    return title == null
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: TitleBadge(title),
+          );
+  }
+}

@@ -2,10 +2,13 @@
 /// laid out like chess.com's Game Review in our own colours.
 library;
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../analysis/classifier.dart';
 import '../../analysis/game_review.dart';
+import '../../chesscom/models.dart';
 import '../theme/app_theme.dart';
 import '../widgets/fade_rise.dart';
 import 'move_labels.dart';
@@ -14,36 +17,33 @@ export 'move_labels.dart' show LabelBadge;
 
 const _column = 76.0;
 
-/// Counted up front in the summary, as on chess.com ...
-const _mainLabels = [
-  MoveLabel.brilliant,
-  MoveLabel.great,
-  MoveLabel.best,
-  MoveLabel.mistake,
-  MoveLabel.miss,
-  MoveLabel.blunder,
-];
-
-/// ... and behind the arrow.
-const _moreLabels = [
+/// The summary always lists labels in this order (MoveLabel's); these are
+/// hidden until the arrow is opened.
+const _moreLabels = {
   MoveLabel.excellent,
   MoveLabel.good,
   MoveLabel.book,
   MoveLabel.inaccuracy,
-];
+};
+
+const _rowHeight = 32.0;
 
 class SummaryCard extends StatefulWidget {
   const SummaryCard({
     super.key,
     required this.review,
-    required this.whiteName,
-    required this.blackName,
+    required this.white,
+    required this.black,
+    this.whiteProfile,
+    this.blackProfile,
     required this.openingName,
   });
 
   final GameReview review;
-  final String whiteName;
-  final String blackName;
+  final Player white;
+  final Player black;
+  final PlayerProfile? whiteProfile;
+  final PlayerProfile? blackProfile;
   final String? openingName;
 
   @override
@@ -81,16 +81,39 @@ class _SummaryCardState extends State<SummaryCard> {
       ),
     );
 
-    Widget player(String name, bool white) => Column(
+    Widget player(Player p, PlayerProfile? profile, bool white) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        PlayerAvatar(name: name, white: white, size: 32),
+        PlayerAvatar(
+          name: p.username,
+          white: white,
+          size: 36,
+          imageUrl: profile?.avatarUrl,
+        ),
         const SizedBox(height: 4),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (profile?.title case final title?) ...[
+              TitleBadge(title),
+              const SizedBox(width: 4),
+            ],
+            Flexible(
+              child: Text(
+                p.username,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.bodySmall,
+              ),
+            ),
+          ],
+        ),
         Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: text.bodySmall,
+          '${p.rating}',
+          style: text.labelSmall?.copyWith(
+            color: AppColors.textMuted,
+            fontFeatures: tabular,
+          ),
         ),
       ],
     );
@@ -152,9 +175,9 @@ class _SummaryCardState extends State<SummaryCard> {
             ],
             row(
               const SizedBox(),
-              player(widget.whiteName, true),
-              player(widget.blackName, false),
-              height: 56,
+              player(widget.white, widget.whiteProfile, true),
+              player(widget.black, widget.blackProfile, false),
+              height: 76,
             ),
             const SizedBox(height: 8),
             row(
@@ -167,15 +190,7 @@ class _SummaryCardState extends State<SummaryCard> {
               padding: EdgeInsets.only(top: 12, bottom: 4, right: 8),
               child: Divider(),
             ),
-            for (final label in _mainLabels) labelRow(label),
-            AnimatedSize(
-              duration: AppDurations.swap,
-              curve: appCurve,
-              alignment: Alignment.topCenter,
-              child: _more
-                  ? Column(children: [for (final l in _moreLabels) labelRow(l)])
-                  : const SizedBox(width: double.infinity),
-            ),
+            _LabelRows(more: _more, rowHeight: _rowHeight, builder: labelRow),
             Center(
               child: IconButton(
                 tooltip: _more ? 'Fewer move types' : 'All move types',
@@ -228,6 +243,73 @@ class _AccuracyBox extends StatelessWidget {
               builder: (context, v, _) =>
                   Text(v.toStringAsFixed(1), style: style),
             ),
+    );
+  }
+}
+
+/// The label rows. Opening the arrow slides the hidden rows into their
+/// places in the order and moves the others down to make room; closing
+/// reverses it.
+class _LabelRows extends StatelessWidget {
+  const _LabelRows({
+    required this.more,
+    required this.rowHeight,
+    required this.builder,
+  });
+
+  final bool more;
+  final double rowHeight;
+  final Widget Function(MoveLabel) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = [
+      for (final l in MoveLabel.values)
+        if (more || !_moreLabels.contains(l)) l,
+    ];
+    double top(MoveLabel l) {
+      if (shown.contains(l)) return shown.indexOf(l) * rowHeight;
+      // Hidden: tucked under the row it will appear after.
+      final before = shown.where((s) => s.index < l.index).length;
+      return math.max(0, before - 1) * rowHeight;
+    }
+
+    return AnimatedContainer(
+      duration: AppDurations.swap,
+      curve: appCurve,
+      height: shown.length * rowHeight,
+      clipBehavior: Clip.hardEdge,
+      decoration: const BoxDecoration(),
+      child: Stack(
+        children: [
+          // Hidden rows first, so they slide out from under the others.
+          for (final l in [
+            ...MoveLabel.values.where(_moreLabels.contains),
+            ...MoveLabel.values.where((l) => !_moreLabels.contains(l)),
+          ])
+            AnimatedPositioned(
+              key: ValueKey(l),
+              duration: AppDurations.swap,
+              curve: appCurve,
+              top: top(l),
+              left: 0,
+              right: 0,
+              height: rowHeight,
+              child: AnimatedOpacity(
+                duration: AppDurations.swap,
+                curve: appCurve,
+                opacity: shown.contains(l) ? 1 : 0,
+                child: IgnorePointer(
+                  ignoring: !shown.contains(l),
+                  child: ExcludeSemantics(
+                    excluding: !shown.contains(l),
+                    child: builder(l),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

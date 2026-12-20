@@ -54,12 +54,29 @@ class ChessComApi {
 
   Future<void> _queue = Future.value();
 
+  /// Profiles have their own one-at-a-time queue, so a screenful of
+  /// avatars never holds up a game list.
+  Future<void> _profileQueue = Future.value();
+
   /// The player's monthly archives, oldest first.
   Future<List<ArchiveMonth>> archives(String username) async {
     final user = username.trim().toLowerCase();
     final body = await _get('$_base/player/$user/games/archives', user);
     final list = (body['archives'] as List).cast<String>();
     return [for (final u in list) ArchiveMonth.fromUrl(u)]..sort();
+  }
+
+  /// The player's profile: picture and title.
+  Future<PlayerProfile> profile(String username) {
+    final user = username.trim().toLowerCase();
+    final result = _profileQueue.then(
+      (_) => _fetch('$_base/player/$user', user),
+    );
+    _profileQueue = result.then((_) {}, onError: (_) {});
+    return result.then(
+      (raw) =>
+          PlayerProfile.fromJson(user, jsonDecode(raw) as Map<String, dynamic>),
+    );
   }
 
   /// Every game in one month, as chess.com returns it (all variants), plus

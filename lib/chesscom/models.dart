@@ -180,3 +180,26 @@ class ArchiveMonth implements Comparable<ArchiveMonth> {
   @override
   String toString() => path;
 }
+
+/// What we show of a chess.com player besides the name: their picture and
+/// title (GM, IM, ...), from `/pub/player/{username}`.
+class PlayerProfile {
+  const PlayerProfile({required this.username, this.avatarUrl, this.title});
+
+  factory PlayerProfile.fromJson(String username, Map<String, dynamic> j) {
+    final avatar = j['avatar'] as String?;
+    return PlayerProfile(
+      username: username,
+      // Only chess.com's own image host, over HTTPS.
+      avatarUrl: avatar != null && avatar.startsWith('https://')
+          ? avatar
+          : null,
+      title: j['title'] as String?,
+    );
+  }
+
+  /// Lowercase.
+  final String username;
+  final String? avatarUrl;
+  final String? title;
+}

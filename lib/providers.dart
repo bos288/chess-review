@@ -13,6 +13,7 @@ import 'analysis/game_analyzer.dart';
 import 'analysis/openings.dart';
 import 'data/repositories/analysis_store.dart';
 import 'data/repositories/archive_repository.dart';
+import 'data/repositories/profile_repository.dart';
 import 'data/settings_store.dart';
 import 'ui/sound/move_sounds.dart';
 import 'data/storage_manager.dart';
@@ -109,6 +110,20 @@ final moveSoundsProvider = Provider<MoveSounds>((ref) {
   ref.onDispose(sounds.dispose);
   return sounds;
 });
+
+final profileRepositoryProvider = Provider(
+  (ref) => ProfileRepository(
+    ref.watch(databaseProvider),
+    ref.watch(chessComApiProvider),
+  ),
+);
+
+/// A player's picture and title; null if unknown. Kept for the session.
+final profileProvider = FutureProvider.family<PlayerProfile?, String>(
+  (ref, username) =>
+      ref.watch(profileRepositoryProvider).profile(username.toLowerCase()),
+  retry: (_, _) => null,
+);
 
 final settingsStoreProvider = Provider(
   (ref) => SettingsStore(ref.watch(databaseProvider)),

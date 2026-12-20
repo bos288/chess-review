@@ -79,14 +79,45 @@ class PlayerAvatar extends StatelessWidget {
     required this.name,
     required this.white,
     this.size = 28,
+    this.imageUrl,
   });
 
   final String name;
   final bool white;
   final double size;
 
+  /// The player's chess.com picture; the initial shows until it loads, and
+  /// instead of it if it can't.
+  final String? imageUrl;
+
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(child: _box());
+  Widget build(BuildContext context) {
+    final url = imageUrl;
+    if (url == null) return ExcludeSemantics(child: _box());
+    return ExcludeSemantics(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.25),
+        child: Image.network(
+          url,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          cacheWidth: (size * 3).round(),
+          frameBuilder: (context, child, frame, sync) => frame == null
+              ? _box()
+              : sync
+              ? child
+              : TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: AppDurations.swap,
+                  curve: appCurve,
+                  builder: (context, v, _) => Opacity(opacity: v, child: child),
+                ),
+          errorBuilder: (context, error, stack) => _box(),
+        ),
+      ),
+    );
+  }
 
   Widget _box() => Container(
     width: size,
@@ -105,6 +136,32 @@ class PlayerAvatar extends StatelessWidget {
         fontWeight: FontWeight.w600,
         height: 1,
         color: white ? AppColors.page : AppColors.text,
+      ),
+    ),
+  );
+}
+
+/// A chess title (GM, IM, FM, ...) as a small tag beside a name.
+class TitleBadge extends StatelessWidget {
+  const TitleBadge(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+    decoration: BoxDecoration(
+      color: AppColors.accent,
+      borderRadius: BorderRadius.circular(4),
+    ),
+    child: Text(
+      title,
+      textScaler: TextScaler.noScaling,
+      style: const TextStyle(
+        color: AppColors.onAccent,
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        height: 1.2,
       ),
     ),
   );

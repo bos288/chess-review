@@ -186,10 +186,10 @@ void main() {
     );
   });
 
-  testWidgets('the summary counts six move types, the rest behind the arrow', (
-    tester,
-  ) async {
+  testWidgets('the summary counts six move types; the arrow adds the rest '
+      'in order', (tester) async {
     await pumpReview(tester);
+    Finder row(String t) => find.text(t).hitTestable();
     for (final t in [
       'Brilliant',
       'Great',
@@ -198,13 +198,28 @@ void main() {
       'Miss',
       'Blunder',
     ]) {
-      expect(find.text(t), findsOneWidget, reason: t);
+      expect(row(t), findsOneWidget, reason: t);
     }
-    expect(find.text('Inaccuracy'), findsNothing);
+    for (final t in ['Excellent', 'Good', 'Book', 'Inaccuracy']) {
+      expect(row(t), findsNothing, reason: t);
+    }
     await tester.tap(find.byTooltip('All move types'));
     await tester.pumpAndSettle();
-    for (final t in ['Excellent', 'Good', 'Book', 'Inaccuracy']) {
-      expect(find.text(t), findsOneWidget, reason: t);
+    const order = [
+      'Brilliant',
+      'Great',
+      'Best',
+      'Excellent',
+      'Good',
+      'Book',
+      'Inaccuracy',
+      'Mistake',
+      'Miss',
+      'Blunder',
+    ];
+    final ys = [for (final t in order) tester.getTopLeft(row(t)).dy];
+    for (var i = 1; i < ys.length; i++) {
+      expect(ys[i], greaterThan(ys[i - 1]), reason: order[i]);
     }
   });
 

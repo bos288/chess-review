@@ -37,7 +37,11 @@ class ReviewView extends StatefulWidget {
     required this.review,
     required this.userIsWhite,
     this.onMoveSound,
+    this.profiles = const {},
   });
+
+  /// Players' pictures and titles by lowercase username, as they load.
+  final Map<String, PlayerProfile> profiles;
 
   /// Called when the board steps to another position, with whether the
   /// move just shown was a capture. Null: silent.
@@ -229,8 +233,10 @@ class _ReviewViewState extends State<ReviewView> {
         if (hasData)
           SummaryCard(
             review: review,
-            whiteName: widget.game.white.username,
-            blackName: widget.game.black.username,
+            white: widget.game.white,
+            black: widget.game.black,
+            whiteProfile: _profile(widget.game.white),
+            blackProfile: _profile(widget.game.black),
             openingName: review.opening?.name ?? widget.game.openingName,
           )
         else
@@ -276,6 +282,7 @@ class _ReviewViewState extends State<ReviewView> {
             ),
             _PlayerStrip(
               player: top,
+              profile: _profile(top),
               white: !_whiteAtBottom,
               lead: _whiteAtBottom ? -whiteLead : whiteLead,
             ),
@@ -346,6 +353,7 @@ class _ReviewViewState extends State<ReviewView> {
             ),
             _PlayerStrip(
               player: bottom,
+              profile: _profile(bottom),
               white: _whiteAtBottom,
               lead: _whiteAtBottom ? whiteLead : -whiteLead,
             ),
@@ -402,6 +410,9 @@ class _ReviewViewState extends State<ReviewView> {
       ],
     );
   }
+
+  PlayerProfile? _profile(Player p) =>
+      widget.profiles[p.username.toLowerCase()];
 
   /// "12... Nf6" for move [move].
   String _moveName(int move) {
@@ -546,11 +557,13 @@ class _JumpButton extends StatelessWidget {
 class _PlayerStrip extends StatelessWidget {
   const _PlayerStrip({
     required this.player,
+    required this.profile,
     required this.white,
     required this.lead,
   });
 
   final Player player;
+  final PlayerProfile? profile;
   final bool white;
 
   /// This player's material lead in pawns (shown when positive).
@@ -565,8 +578,16 @@ class _PlayerStrip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(
           children: [
-            PlayerAvatar(name: player.username, white: white),
+            PlayerAvatar(
+              name: player.username,
+              white: white,
+              imageUrl: profile?.avatarUrl,
+            ),
             const SizedBox(width: 8),
+            if (profile?.title case final title?) ...[
+              TitleBadge(title),
+              const SizedBox(width: 6),
+            ],
             Flexible(
               child: Text(
                 player.username,

@@ -16,6 +16,7 @@ import '../../data/repositories/analysis_store.dart';
 import '../../engine/engine_factory.dart';
 import '../../providers.dart';
 import '../format.dart';
+import '../widgets/profile_avatar.dart';
 import '../theme/app_theme.dart';
 import 'analysis_runner.dart';
 import 'review_view.dart';
@@ -121,7 +122,16 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('vs ${opp.username}'),
+        title: Row(
+          children: [
+            ProfileAvatar(username: opp.username, white: !asWhite),
+            const SizedBox(width: 12),
+            ProfileTitle(username: opp.username),
+            Flexible(
+              child: Text(opp.username, overflow: TextOverflow.ellipsis),
+            ),
+          ],
+        ),
         actions: [
           if (row != null)
             IconButton(
@@ -179,6 +189,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               evals: evals,
               review: review,
               userIsWhite: asWhite,
+              profiles: {
+                for (final p in [game.white, game.black])
+                  p.username.toLowerCase(): ?ref
+                      .watch(profileProvider(p.username.toLowerCase()))
+                      .value,
+              },
               onMoveSound: ref.watch(settingsProvider).value?.moveSounds ?? true
                   ? ref.read(moveSoundsProvider).play
                   : null,

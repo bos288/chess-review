@@ -14,6 +14,7 @@ import '../../providers.dart';
 import '../review/move_labels.dart';
 import '../theme/app_theme.dart';
 import '../widgets/fade_rise.dart';
+import '../widgets/profile_avatar.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -165,8 +166,9 @@ class _RecentRow extends StatelessWidget {
       child: Row(
         children: [
           const SizedBox(width: 16),
-          PlayerAvatar(name: name, white: false),
+          ProfileAvatar(username: name, size: 32),
           const SizedBox(width: 12),
+          ProfileTitle(username: name),
           Expanded(
             child: Text(name, style: Theme.of(context).textTheme.bodyLarge),
           ),

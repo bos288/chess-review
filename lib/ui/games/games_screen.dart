@@ -14,6 +14,7 @@ import '../../providers.dart';
 import '../format.dart';
 import '../theme/app_theme.dart';
 import '../widgets/fade_rise.dart';
+import '../widgets/profile_avatar.dart';
 import 'older_games.dart';
 
 class GamesScreen extends ConsumerStatefulWidget {
@@ -221,9 +222,16 @@ class GameTile extends StatelessWidget {
                 children: [
                   Row(
                     children: [
+                      ProfileAvatar(
+                        username: opp.username,
+                        white: !asWhite,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 8),
+                      ProfileTitle(username: opp.username),
                       Flexible(
                         child: Text(
-                          'vs ${opp.username}',
+                          opp.username,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: text.titleSmall,

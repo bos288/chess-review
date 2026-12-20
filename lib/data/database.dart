@@ -104,6 +104,19 @@ class PositionEvals extends Table {
   Set<Column> get primaryKey => {gameId, ply};
 }
 
+/// chess.com profiles (picture and title), refreshed weekly
+/// (ProfileRepository).
+class Profiles extends Table {
+  /// Lowercase.
+  TextColumn get username => text()();
+  TextColumn get avatarUrl => text().nullable()();
+  TextColumn get title => text().nullable()();
+  DateTimeColumn get fetchedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {username};
+}
+
 /// App settings as key/value text (see SettingsStore).
 class Settings extends Table {
   TextColumn get key => text()();
@@ -114,14 +127,14 @@ class Settings extends Table {
 }
 
 @DriftDatabase(
-  tables: [Archives, RecentUsers, Analyses, PositionEvals, Settings],
+  tables: [Archives, RecentUsers, Analyses, PositionEvals, Settings, Profiles],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'chess_review'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -131,6 +144,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(positionEvals);
       }
       if (from < 3) await m.createTable(settings);
+      if (from < 4) await m.createTable(profiles);
     },
   );
 }
