@@ -1,0 +1,10 @@
+{
+  "note": "chess.com Game Review labels from a review page saved by hand; 'forced' is stored as best and chess.com's 'skills' marker as null.",
+  "timeClass": "bullet",
+  "result": "0-1",
+  "whiteRating": 765,
+  "blackRating": 766,
+  "accuracy": {"white":73.42,"black":70.43},
+  "moves": ["e4","e5","Nf3","Nc6","d4","exd4","Nxd4","Nxd4","Qxd4","Nf6","e5","Nh5","Be2","Be7","Bxh5","O-O","Nc3","g6","Be2","Bg5","Bxg5","Qxg5","O-O","b6","Qd5","Rb8","Nb5","Bb7","Qxd7","Qxg2#"],
+  "labels": ["book","book","book","book","book","book","book","book","book","mistake","best","blunder","miss","mistake","great","best","best","good","best","excellent","best","best","excellent","excellent","excellent","best","excellent","excellent","blunder","great"]
+}

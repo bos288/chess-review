@@ -7,6 +7,11 @@
 ///
 /// Games that already have a .evals.json are skipped; set RECORD_ALL=1 to
 /// redo them (after changing the node budget or the engine).
+///
+/// Pass 2 runs on every position where the best move was played, not only
+/// the app's window, so the window can be tuned from the recording. Set
+/// SECOND_PASS_ONLY=1 to add missing pass-2 results to existing recordings
+/// without repeating pass 1.
 library;
 
 import 'dart:convert';
@@ -29,43 +34,72 @@ const _threads = 1;
 void main() {
   final path = Platform.environment['STOCKFISH'];
   final redo = Platform.environment['RECORD_ALL'] == '1';
+  final secondOnly = Platform.environment['SECOND_PASS_ONLY'] == '1';
 
   for (final ref in ReferenceGame.all()) {
-    test('record ${ref.name}', () async {
-      if (!redo && ref.evalsFile.existsSync()) {
-        markTestSkipped('${ref.evalsFile.path} exists (RECORD_ALL=1 redoes it)');
-        return;
-      }
-      final db = AppDatabase(NativeDatabase.memory());
-      final engine = UciEngine(await DesktopStockfish.start(path!));
-      try {
-        await engine.configure(threads: _threads);
-        final analyzer = GameAnalyzer(AnalysisStore(db));
-        final watch = Stopwatch()..start();
-        await for (final p in analyzer.run(ref.game, engine, username: 'white')) {
-          if (p.done == p.total || p.done % 20 == 0) {
-            stdout.writeln('${ref.name}: ${p.phase.name} ${p.done}/${p.total} '
-                '(${watch.elapsed.inSeconds} s)');
-          }
+    test(
+      'record ${ref.name}',
+      () async {
+        final existing = ref.loadEvals();
+        if (!redo && !secondOnly && existing != null) {
+          markTestSkipped(
+            '${ref.evalsFile.path} exists (RECORD_ALL=1 redoes it)',
+          );
+          return;
         }
-        final positions =
-            await AnalysisStore(db).positions(ref.game.id);
-        const encoder = JsonEncoder.withIndent(' ');
-        ref.evalsFile.writeAsStringSync(encoder.convert({
-          'engine': 'Stockfish 19 (desktop, official sf_19 build)',
-          'network': nnueName,
-          'nodes': standardNodeBudget,
-          'secondPassNodes': secondPassNodeBudget,
-          'threads': _threads,
-          'positions': [for (final p in positions) p.toJson()],
-        }));
-        stdout.writeln('wrote ${ref.evalsFile.path} in ${watch.elapsed.inSeconds} s');
-      } finally {
-        await engine.dispose();
-        await db.close();
-      }
-    },
-        skip: path == null ? 'set STOCKFISH to the desktop engine to record' : false,
-        timeout: Timeout.none);
+        final db = AppDatabase(NativeDatabase.memory());
+        final engine = UciEngine(await DesktopStockfish.start(path!));
+        try {
+          await engine.configure(threads: _threads);
+          final store = AnalysisStore(db);
+          final analyzer = GameAnalyzer(store, secondPassWindow: (0.0, 1.0));
+          if (secondOnly && existing != null) {
+            // Resume from the recording: pass 1 is complete, so only the
+            // missing pass-2 positions are searched.
+            await store.start(
+              ref.game,
+              username: 'white',
+              plyCount: ref.moves.length,
+            );
+            await db.batch((b) => b.insertAll(db.positionEvals, existing));
+          }
+          final watch = Stopwatch()..start();
+          await for (final p in analyzer.run(
+            ref.game,
+            engine,
+            username: 'white',
+          )) {
+            if (p.done == p.total || p.done % 20 == 0) {
+              stdout.writeln(
+                '${ref.name}: ${p.phase.name} ${p.done}/${p.total} '
+                '(${watch.elapsed.inSeconds} s)',
+              );
+            }
+          }
+          final positions = await AnalysisStore(db).positions(ref.game.id);
+          const encoder = JsonEncoder.withIndent(' ');
+          ref.evalsFile.writeAsStringSync(
+            encoder.convert({
+              'engine': 'Stockfish 19 (desktop, official sf_19 build)',
+              'network': nnueName,
+              'nodes': standardNodeBudget,
+              'secondPassNodes': secondPassNodeBudget,
+              'threads': _threads,
+              'positions': [for (final p in positions) p.toJson()],
+            }),
+          );
+          stdout.writeln(
+            'wrote ${ref.evalsFile.path} in ${watch.elapsed.inSeconds} s',
+          );
+        } finally {
+          await engine.dispose();
+          await db.close();
+        }
+      },
+      skip: path == null
+          ? 'set STOCKFISH to the desktop engine to record'
+          : false,
+      timeout: Timeout.none,
+    );
   }
 }

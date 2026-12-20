@@ -11,8 +11,16 @@ import 'package:chess_review/chesscom/models.dart';
 import 'package:chess_review/data/database.dart';
 
 class ReferenceGame {
-  ReferenceGame._(this.name, this.file, this.moves, this.labels,
-      this.whiteAccuracy, this.blackAccuracy, this.userIsWhite);
+  ReferenceGame._(
+    this.name,
+    this.file,
+    this.moves,
+    this.labels,
+    this.whiteAccuracy,
+    this.blackAccuracy,
+    this.userIsWhite,
+    this.ratings,
+  );
 
   factory ReferenceGame.load(File file) {
     final j = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
@@ -20,8 +28,10 @@ class ReferenceGame {
     final moves = (j['moves'] as List).cast<String>();
     final labels = (j['labels'] as List).cast<String?>();
     if (moves.length != labels.length) {
-      throw FormatException('${file.path}: ${moves.length} moves, '
-          '${labels.length} labels');
+      throw FormatException(
+        '${file.path}: ${moves.length} moves, '
+        '${labels.length} labels',
+      );
     }
     return ReferenceGame._(
       file.uri.pathSegments.last.replaceAll('.json', ''),
@@ -31,6 +41,7 @@ class ReferenceGame {
       (acc['white'] as num).toDouble(),
       (acc['black'] as num).toDouble(),
       j['userIsWhite'] as bool? ?? true,
+      ((j['whiteRating'] as int?) ?? 0, (j['blackRating'] as int?) ?? 0),
     );
   }
 
@@ -38,13 +49,16 @@ class ReferenceGame {
   static List<ReferenceGame> all() {
     final dir = Directory('test/reference');
     if (!dir.existsSync()) return const [];
-    final files = dir
-        .listSync()
-        .whereType<File>()
-        .where((f) =>
-            f.path.endsWith('.json') && !f.path.endsWith('.evals.json'))
-        .toList()
-      ..sort((a, b) => a.path.compareTo(b.path));
+    final files =
+        dir
+            .listSync()
+            .whereType<File>()
+            .where(
+              (f) =>
+                  f.path.endsWith('.json') && !f.path.endsWith('.evals.json'),
+            )
+            .toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
     return [for (final f in files) ReferenceGame.load(f)];
   }
 
@@ -60,6 +74,9 @@ class ReferenceGame {
   final double blackAccuracy;
   final bool userIsWhite;
 
+  /// White's and Black's ratings when the game was played (0 if unknown).
+  final (int, int) ratings;
+
   File get evalsFile => File(file.path.replaceAll('.json', '.evals.json'));
 
   String get pgn {
@@ -73,13 +90,13 @@ class ReferenceGame {
 
   /// The game as the analyser takes it. The id is the reference's name.
   ChessComGame get game => ChessComGame.fromJson({
-        'url': 'https://www.chess.com/game/live/$name',
-        'pgn': pgn,
-        'rules': 'chess',
-        'time_class': 'rapid',
-        'white': {'username': 'white', 'rating': 0, 'result': 'win'},
-        'black': {'username': 'black', 'rating': 0, 'result': 'lose'},
-      });
+    'url': 'https://www.chess.com/game/live/$name',
+    'pgn': pgn,
+    'rules': 'chess',
+    'time_class': 'rapid',
+    'white': {'username': 'white', 'rating': 0, 'result': 'win'},
+    'black': {'username': 'black', 'rating': 0, 'result': 'lose'},
+  });
 
   /// Recorded engine output, or null if not recorded yet.
   List<PositionEval>? loadEvals() {

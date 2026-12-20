@@ -99,7 +99,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final book = ref.watch(openingBookProvider).value;
     final review = book == null
         ? null
-        : reviewGame(_positions, evals.values, book);
+        : reviewGame(_positions, evals.values, book,
+            whiteRating: game.white.rating == 0 ? null : game.white.rating,
+            blackRating: game.black.rating == 0 ? null : game.black.rating);
 
     return Scaffold(
       appBar: AppBar(

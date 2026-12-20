@@ -7,9 +7,11 @@
 ///   is only the engine's own move (WintrChess also calls a loss < 0.01 best).
 /// - A blunder must lose material or allow a forced mate, or it is called a
 ///   mistake (chess.com's published rule; WintrChess has no such check).
-/// - Great needs the best alternative to lose ≥ [greatMinGap] (WintrChess:
-///   0.10), and may be a defensive move (WintrChess requires not being worse
-///   afterwards).
+/// - Win probability for labels uses a curve that steepens with the mover's
+///   rating ([ratedSlopeBase]); WintrChess uses one fixed curve.
+/// - Great needs the best alternative to lose ≥ [greatMinGap] (as WintrChess),
+///   and may be a defensive move or answer a check (WintrChess requires not
+///   being worse afterwards).
 /// - Brilliant finds the sacrifice with static exchange evaluation rather than
 ///   WintrChess's attacker/defender counting, and leaves out its trapped-piece
 ///   and counter-threat checks.
@@ -41,7 +43,19 @@ enum MoveLabel {
 }
 
 class MoveClassifier {
-  MoveClassifier(this.game, this.evals, {required this.bookPlies});
+  MoveClassifier(
+    this.game,
+    this.evals, {
+    required this.bookPlies,
+    this.whiteRating,
+    this.blackRating,
+    this.tuning = ReviewTuning.standard,
+  });
+
+  /// The players' ratings: the win-probability curve depends on them.
+  final int? whiteRating;
+  final int? blackRating;
+  final ReviewTuning tuning;
 
   final GamePositions game;
 
@@ -94,21 +108,33 @@ class MoveClassifier {
   /// at [ply]. Needs `evals[ply]`.
   double moverWin(int moverPly, int ply) {
     final e = evals[ply]!;
+    final moverWhite = GamePositions.whiteToMove(game.fens[moverPly]);
     final w = storedWhiteWin(
       terminal: e.terminal,
       cp: e.cp,
       mate: e.mate,
       whiteToMove: GamePositions.whiteToMove(game.fens[ply]),
+      slope: _slope(moverWhite),
     );
-    return GamePositions.whiteToMove(game.fens[moverPly]) ? w : 1 - w;
+    return moverWhite ? w : 1 - w;
   }
 
+  double _slope(bool white) =>
+      tuning.slopeFor(white ? whiteRating : blackRating);
+
   MoveLabel _byLoss(
-      PositionEval before, PositionEval after, bool white, double loss) {
+    PositionEval before,
+    PositionEval after,
+    bool white,
+    double loss,
+  ) {
     // Still mating: grade by how many moves longer the mate became.
     final mateBefore = _moverMate(before, white);
     final mateAfter = _moverMate(after, white);
-    if (mateBefore != null && mateBefore > 0 && mateAfter != null && mateAfter > 0) {
+    if (mateBefore != null &&
+        mateBefore > 0 &&
+        mateAfter != null &&
+        mateAfter > 0) {
       final delay = mateAfter - (mateBefore - 1);
       if (delay <= 0) return MoveLabel.best;
       if (delay <= mateDelayExcellent) return MoveLabel.excellent;
@@ -130,25 +156,46 @@ class MoveClassifier {
   bool _isGreat(int ply, double winBefore) {
     final e = evals[ply]!;
     if (!e.secondDone || e.secondMove == null) return false; // no alternative
+    // Pass 2 only runs inside this window, judged on the unrated curve the
+    // analyzer uses to pick its positions.
     final pos = position(ply);
+    final unrated = storedWhiteWin(
+      terminal: null,
+      cp: e.cp,
+      mate: e.mate,
+      whiteToMove: pos.turn == Side.white,
+    );
+    final moverUnrated = pos.turn == Side.white ? unrated : 1 - unrated;
+    if (moverUnrated < tuning.greatWindow.$1 ||
+        moverUnrated > tuning.greatWindow.$2) {
+      return false;
+    }
     final move = _move(ply);
-    if (pos.isCheck) return false; // answering a check
+    // Answering a check (chess.com allows it by default).
+    if (tuning.greatSkipInCheck && pos.isCheck) return false;
     if (move.promotion == Role.queen) return false;
     // Taking a piece that was simply hanging (a recapture, say) is obvious.
-    if (pos.board.pieceAt(move.to) != null &&
+    if (tuning.greatSkipHangingCapture &&
+        pos.board.pieceAt(move.to) != null &&
         see(pos.board, move.to, pos.turn) > 0) {
       return false;
     }
     final white = pos.turn == Side.white;
     final second = storedWhiteWin(
-        terminal: null, cp: e.secondCp, mate: e.secondMate, whiteToMove: white);
-    return winBefore - (white ? second : 1 - second) >= greatMinGap;
+      terminal: null,
+      cp: e.secondCp,
+      mate: e.secondMate,
+      whiteToMove: white,
+      slope: _slope(white),
+    );
+    return winBefore - (white ? second : 1 - second) >= tuning.greatGap;
   }
 
   /// Brilliant: a good move that leaves material the opponent can win by
   /// exchange, played while the game was still open.
   bool _isBrilliant(int ply, double winBefore, double winAfter) {
-    if (winBefore >= brilliantMaxWinBefore || winAfter < brilliantMinWinAfter) {
+    if (winBefore >= tuning.brilliantWinBefore ||
+        winAfter < brilliantMinWinAfter) {
       return false;
     }
     final pos = position(ply);
@@ -159,8 +206,11 @@ class MoveClassifier {
     final mover = pos.turn;
     final after = pos.play(move);
     final unsafeBefore = unsafePieces(pos.board, mover).toSet();
-    final unsafeAfter =
-        unsafePieces(after.board, mover, margin: _capturedValue(pos, move));
+    final unsafeAfter = unsafePieces(
+      after.board,
+      mover,
+      margin: _capturedValue(pos, move),
+    );
     if (unsafeAfter.isEmpty) return false;
     // A move that rescues pieces isn't a sacrifice, unless it gives check.
     if (!after.isCheck && unsafeAfter.length < unsafeBefore.length) {
@@ -184,11 +234,13 @@ class MoveClassifier {
   /// Miss: the opponent's last move handed over a real chance, and this move
   /// gave it back, without being worse than that (then it's just a mistake).
   bool _isMiss(int ply, double winBefore, double winAfter, double loss) {
-    if (ply == 0 || ply - 1 < bookPlies || loss < missMinLoss) return false;
+    if (ply == 0 || ply - 1 < bookPlies || loss < tuning.missLoss) {
+      return false;
+    }
     if (evals[ply - 1] == null) return false;
     final winStart = moverWin(ply, ply - 1);
-    return winBefore - winStart >= missMinOpponentLoss &&
-        winAfter >= winStart - missMaxBelowStart;
+    return winBefore - winStart >= tuning.missOpponentLoss &&
+        winAfter >= winStart - tuning.missBelowStart;
   }
 
   /// chess.com's blunder rule: the move allows a forced mate, throws the
@@ -213,13 +265,14 @@ class MoveClassifier {
     }
     // Settle an exchange the line stops in the middle of.
     final pending = math.max(0, see(pos.board, lastTo, pos.turn));
-    final end = materialBalance(pos.board, mover) +
+    final end =
+        materialBalance(pos.board, mover) +
         (pos.turn == mover ? pending : -pending);
     return start - end >= blunderMinMaterialLoss;
   }
 
-  Chess position(int ply) => _positions[ply] ??=
-      Chess.fromSetup(Setup.parseFen(game.fens[ply]));
+  Chess position(int ply) =>
+      _positions[ply] ??= Chess.fromSetup(Setup.parseFen(game.fens[ply]));
 
   NormalMove _move(int ply) => Move.parse(game.moves[ply])! as NormalMove;
 

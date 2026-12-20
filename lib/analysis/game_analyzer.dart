@@ -25,8 +25,16 @@ class AnalysisProgress {
 }
 
 class GameAnalyzer {
-  GameAnalyzer(this._store,
-      {this.settings = EngineSettings.current, this.afterComplete});
+  GameAnalyzer(
+    this._store, {
+    this.settings = EngineSettings.current,
+    this.afterComplete,
+    this.secondPassWindow = (secondPassMinWin, secondPassMaxWin),
+  });
+
+  /// The mover's win probability range that gets pass 2. Calibration widens
+  /// it to every position to see where chess.com finds great moves.
+  final (double, double) secondPassWindow;
 
   /// Called after an analysis finishes (the storage limit check).
   final Future<void> Function()? afterComplete;
@@ -50,8 +58,12 @@ class GameAnalyzer {
     final g = GamePositions.fromPgn(game.pgn);
     final row = await _store.get(game.id);
     if (row == null || !settings.matches(row) || row.plyCount != g.plyCount) {
-      await _store.start(game,
-          username: username, plyCount: g.plyCount, settings: settings);
+      await _store.start(
+        game,
+        username: username,
+        plyCount: g.plyCount,
+        settings: settings,
+      );
     }
 
     final evals = {for (final p in await _store.positions(game.id)) p.ply: p};
@@ -77,15 +89,20 @@ class GameAnalyzer {
     for (final ply in candidates) {
       if (evals[ply]!.secondDone) continue;
       final fen = g.fens[ply];
-      final r = await engine.analyse(fen,
-          nodes: settings.secondPassNodeBudget, multiPv: 2);
+      final r = await engine.analyse(
+        fen,
+        nodes: settings.secondPassNodeBudget,
+        multiPv: 2,
+      );
       // The best line that doesn't start with the played move: usually line
       // 2, but this search may rank another move above the played one.
       final played = g.moves[ply];
-      final second =
-          r.lines.where((l) => l.pv.isNotEmpty && l.pv.first != played).firstOrNull;
-      final score = second?.score
-          .forWhite(whiteToMove: GamePositions.whiteToMove(fen));
+      final second = r.lines
+          .where((l) => l.pv.isNotEmpty && l.pv.first != played)
+          .firstOrNull;
+      final score = second?.score.forWhite(
+        whiteToMove: GamePositions.whiteToMove(fen),
+      );
       await _store.savePass2(
         game.id,
         ply,
@@ -113,13 +130,17 @@ class GameAnalyzer {
       return PositionEvalsCompanion.insert(
         gameId: gameId,
         ply: ply,
-        terminal: Value(g.finalPosition.isCheckmate ? 'checkmate' : 'stalemate'),
+        terminal: Value(
+          g.finalPosition.isCheckmate ? 'checkmate' : 'stalemate',
+        ),
       );
     }
     final fen = g.fens[ply];
     final r = await engine.analyse(fen, nodes: settings.nodeBudget);
     final best = r.lines.first;
-    final score = best.score.forWhite(whiteToMove: GamePositions.whiteToMove(fen));
+    final score = best.score.forWhite(
+      whiteToMove: GamePositions.whiteToMove(fen),
+    );
     return PositionEvalsCompanion.insert(
       gameId: gameId,
       ply: ply,
@@ -136,21 +157,25 @@ class GameAnalyzer {
     if (e.bestMove != g.moves[ply]) return false;
     final whiteToMove = GamePositions.whiteToMove(g.fens[ply]);
     final white = storedWhiteWin(
-        terminal: e.terminal, cp: e.cp, mate: e.mate, whiteToMove: whiteToMove);
+      terminal: e.terminal,
+      cp: e.cp,
+      mate: e.mate,
+      whiteToMove: whiteToMove,
+    );
     final mover = whiteToMove ? white : 1 - white;
-    return mover >= secondPassMinWin && mover <= secondPassMaxWin;
+    return mover >= secondPassWindow.$1 && mover <= secondPassWindow.$2;
   }
 
   static PositionEval _toEval(PositionEvalsCompanion c) => PositionEval(
-        gameId: c.gameId.value,
-        ply: c.ply.value,
-        terminal: c.terminal.present ? c.terminal.value : null,
-        cp: c.cp.present ? c.cp.value : null,
-        mate: c.mate.present ? c.mate.value : null,
-        bestMove: c.bestMove.present ? c.bestMove.value : null,
-        pv: c.pv.present ? c.pv.value : '',
-        depth: c.depth.present ? c.depth.value : 0,
-        nodes: c.nodes.present ? c.nodes.value : 0,
-        secondDone: false,
-      );
+    gameId: c.gameId.value,
+    ply: c.ply.value,
+    terminal: c.terminal.present ? c.terminal.value : null,
+    cp: c.cp.present ? c.cp.value : null,
+    mate: c.mate.present ? c.mate.value : null,
+    bestMove: c.bestMove.present ? c.bestMove.value : null,
+    pv: c.pv.present ? c.pv.value : '',
+    depth: c.depth.present ? c.depth.value : 0,
+    nodes: c.nodes.present ? c.nodes.value : 0,
+    secondDone: false,
+  );
 }

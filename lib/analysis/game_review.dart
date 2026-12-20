@@ -8,6 +8,7 @@ import 'accuracy.dart';
 import 'classifier.dart';
 import 'game_positions.dart';
 import 'openings.dart';
+import 'thresholds.dart';
 
 class MoveReview {
   const MoveReview({
@@ -68,11 +69,21 @@ class GameReview {
 GameReview reviewGame(
   GamePositions game,
   Iterable<PositionEval> evals,
-  OpeningBook book,
-) {
+  OpeningBook book, {
+  int? whiteRating,
+  int? blackRating,
+  ReviewTuning tuning = ReviewTuning.standard,
+}) {
   final byPly = {for (final e in evals) e.ply: e};
   final bookPlies = book.bookPlies(game.fens);
-  final classifier = MoveClassifier(game, byPly, bookPlies: bookPlies);
+  final classifier = MoveClassifier(
+    game,
+    byPly,
+    bookPlies: bookPlies,
+    whiteRating: whiteRating,
+    blackRating: blackRating,
+    tuning: tuning,
+  );
 
   double winPercent(int ply) {
     final e = byPly[ply]!;
@@ -96,14 +107,19 @@ GameReview reviewGame(
     final white = GamePositions.whiteToMove(game.fens[ply]);
     double mover(double whitePercent) =>
         white ? whitePercent : 100 - whitePercent;
-    moves.add(MoveReview(
-      ply: ply,
-      white: white,
-      label: label,
-      winBefore: classifier.moverWin(ply, ply),
-      winAfter: classifier.moverWin(ply, ply + 1),
-      accuracy: moveAccuracy(mover(winPercent(ply)), mover(winPercent(ply + 1))),
-    ));
+    moves.add(
+      MoveReview(
+        ply: ply,
+        white: white,
+        label: label,
+        winBefore: classifier.moverWin(ply, ply),
+        winAfter: classifier.moverWin(ply, ply + 1),
+        accuracy: moveAccuracy(
+          mover(winPercent(ply)),
+          mover(winPercent(ply + 1)),
+        ),
+      ),
+    );
   }
 
   // Game accuracy over the evaluated stretch from the start.
@@ -113,7 +129,9 @@ GameReview reviewGame(
   }
   final acc = gameAccuracy(
     [for (var p = 0; p < evaluated && p <= game.plyCount; p++) winPercent(p)],
-    whiteMovesFirst: game.fens.isNotEmpty && GamePositions.whiteToMove(game.fens[0]),
+    whiteMovesFirst:
+        game.fens.isNotEmpty && GamePositions.whiteToMove(game.fens[0]),
+    harmonicWeight: tuning.accuracyHarmonicWeight,
   );
 
   Map<MoveLabel, int> counts(bool white) {

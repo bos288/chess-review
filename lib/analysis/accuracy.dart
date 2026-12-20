@@ -35,7 +35,8 @@ double moveAccuracy(double before, double after) {
   if (after >= before) return 100;
   final drop = before - after;
   final raw =
-      103.1668100711649 * math.exp(-0.04354415386753951 * drop) - 3.166924740191411;
+      103.1668100711649 * math.exp(-0.04354415386753951 * drop) -
+      3.166924740191411;
   return (raw + 1).clamp(0, 100).toDouble(); // +1: imperfect-analysis bonus
 }
 
@@ -49,6 +50,7 @@ double moveAccuracy(double before, double after) {
 ({double? white, double? black}) gameAccuracy(
   List<double> whiteWinPercents, {
   bool whiteMovesFirst = true,
+  double harmonicWeight = 0.5,
 }) {
   final n = whiteWinPercents.length;
   if (n < 2) return (white: null, black: null);
@@ -59,10 +61,12 @@ double moveAccuracy(double before, double after) {
   final window = (moves ~/ 10).clamp(2, 8);
   final weights = <double>[
     for (var i = 0; i < moves; i++)
-      _stdDev(whiteWinPercents.sublist(
-              math.max(0, i + 2 - window), math.max(window, i + 2)))
-          .clamp(0.5, 12.0)
-          .toDouble(),
+      _stdDev(
+        whiteWinPercents.sublist(
+          math.max(0, i + 2 - window),
+          math.max(window, i + 2),
+        ),
+      ).clamp(0.5, 12.0).toDouble(),
   ];
 
   final acc = <bool, List<(double, double)>>{true: [], false: []};
@@ -85,7 +89,7 @@ double moveAccuracy(double before, double after) {
     }
     final weighted = sum / weightSum;
     final harmonic = xs.length / inverse;
-    return (weighted + harmonic) / 2;
+    return weighted * (1 - harmonicWeight) + harmonic * harmonicWeight;
   }
 
   return (white: side(acc[true]!), black: side(acc[false]!));

@@ -10,7 +10,7 @@ import 'thresholds.dart';
 ///
 /// Centipawns follow Lichess's published logistic curve (clamped to
 /// ±[centipawnClamp]); any forced mate counts as 1.0 or 0.0.
-double whiteWinProbability(UciScore score) {
+double whiteWinProbability(UciScore score, {double slope = winCurveSlope}) {
   final mate = score.mate;
   if (mate != null) {
     // mate 0 never reaches here as a White-POV score: checkmated positions
@@ -18,7 +18,7 @@ double whiteWinProbability(UciScore score) {
     return mate > 0 ? 1.0 : 0.0;
   }
   final cp = score.cp!.clamp(-centipawnClamp, centipawnClamp);
-  return 1 / (1 + math.exp(-winCurveSlope * cp));
+  return 1 / (1 + math.exp(-slope * cp));
 }
 
 /// White's expected points for a stored position: [terminal] is
@@ -28,9 +28,10 @@ double storedWhiteWin({
   required int? cp,
   required int? mate,
   required bool whiteToMove,
+  double slope = winCurveSlope,
 }) {
   if (terminal == 'checkmate') return whiteToMove ? 0.0 : 1.0;
   if (terminal == 'stalemate') return 0.5;
   if (mate != null) return whiteWinProbability(UciScore.mate(mate));
-  return whiteWinProbability(UciScore.cp(cp ?? 0));
+  return whiteWinProbability(UciScore.cp(cp ?? 0), slope: slope);
 }

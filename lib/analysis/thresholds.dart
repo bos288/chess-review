@@ -2,13 +2,22 @@
 /// Values in "expected points" are win probabilities in 0..1 (a draw = 0.5).
 ///
 /// Sources: chess.com's published expected-points thresholds (CLAUDE.md);
-/// the rest are starting points to be tuned against reference games (M9).
+/// the rest were tuned against 28 reference games with chess.com's labels
+/// (M9, `test/calibration/`; build/calibration/sweep.md compares tunings).
 library;
 
-// ---- Win probability (Lichess's published curve) ----
+// ---- Win probability ----
 
-/// Logistic slope applied to centipawns.
+/// Logistic slope applied to centipawns: Lichess's published curve. Used for
+/// accuracy, the eval graph and picking pass-2 positions.
 const winCurveSlope = 0.00368208;
+
+/// Classification uses a curve that steepens with the mover's rating: slope
+/// = base + perRating × rating. A one-pawn slip is minor between beginners
+/// and serious between masters, and chess.com's labels follow that (fitted
+/// on the reference games; it beats the fixed curve in every rating band).
+const ratedSlopeBase = 0.0025;
+const ratedSlopePerRating = 1.2e-6;
 
 /// Centipawn scores are clamped to ±this before conversion.
 const centipawnClamp = 1000;
@@ -17,8 +26,11 @@ const centipawnClamp = 1000;
 
 /// Only positions where the mover's win probability is inside this range get
 /// pass 2: outside it the game is already decided.
-const secondPassMinWin = 0.10;
-const secondPassMaxWin = 0.90;
+/// 0.05–0.95 finds most of chess.com's great moves (many are played in
+/// clearly better positions) for about 30% more engine time than pass 1;
+/// 0.10–0.90 cost 22% but missed a sixth of them.
+const secondPassMinWin = 0.05;
+const secondPassMaxWin = 0.95;
 
 // ---- Move labels: expected points lost (chess.com's published table) ----
 //
@@ -52,8 +64,18 @@ const blunderMinMaterialLoss = 1;
 // ---- Great: the only good move ----
 
 /// The best move is "great" when the best alternative to it (pass 2) loses at
-/// least this much.
-const greatMinGap = 0.15;
+/// least this much (WintrChess's value; 0.15 found only a sixth of
+/// chess.com's).
+const greatMinGap = 0.10;
+
+/// Whether a move that answers a check can be great. chess.com does call
+/// only-moves out of check great.
+const greatWhenInCheck = true;
+
+/// Game accuracy blends the volatility-weighted mean with the harmonic mean;
+/// Lichess weighs them equally (0.5), which on the reference games reads
+/// 3.7 points below chess.com. 0.1 has no bias and halves the worst errors.
+const gameAccuracyHarmonicWeight = 0.1;
 
 // ---- Brilliant: a sound sacrifice ----
 
@@ -77,3 +99,58 @@ const missMinLoss = 0.10;
 /// ... without ending up more than this below where the player stood before
 /// the opponent's mistake (worse than that is an ordinary mistake/blunder).
 const missMaxBelowStart = 0.05;
+
+// ---- Tuning set (M9 calibration) ----
+
+/// Everything the calibration tunes, in one value so the comparison against
+/// chess.com can try alternatives. The app uses [ReviewTuning.standard].
+class ReviewTuning {
+  const ReviewTuning({
+    this.slopeBase = ratedSlopeBase,
+    this.slopePerRating = ratedSlopePerRating,
+    this.greatGap = greatMinGap,
+    this.greatWindow = (secondPassMinWin, secondPassMaxWin),
+    this.greatSkipInCheck = !greatWhenInCheck,
+    this.greatSkipHangingCapture = true,
+    this.missOpponentLoss = missMinOpponentLoss,
+    this.missLoss = missMinLoss,
+    this.missBelowStart = missMaxBelowStart,
+    this.accuracyHarmonicWeight = gameAccuracyHarmonicWeight,
+    this.brilliantWinBefore = brilliantMaxWinBefore,
+  });
+
+  /// Brilliant: the mover's win probability before the move is below this.
+  final double brilliantWinBefore;
+
+  static const standard = ReviewTuning();
+
+  /// Win-probability curve for classification: slope = [slopeBase] +
+  /// [slopePerRating] × the mover's rating (a pawn is worth more between
+  /// stronger players). Without a rating, Lichess's [winCurveSlope].
+  final double slopeBase;
+  final double slopePerRating;
+
+  /// Great: the best alternative loses at least this much ...
+  final double greatGap;
+
+  /// ... in positions where the mover's win probability is in this range
+  /// (pass 2 is only run there) ...
+  final (double, double) greatWindow;
+
+  /// ... and the move doesn't answer a check / take a hanging piece.
+  final bool greatSkipInCheck;
+  final bool greatSkipHangingCapture;
+
+  final double missOpponentLoss;
+  final double missLoss;
+  final double missBelowStart;
+
+  /// Game accuracy = weighted mean × (1 − w) + harmonic mean × w. Lichess
+  /// uses 0.5.
+  final double accuracyHarmonicWeight;
+
+  /// The curve's slope for a mover rated [rating].
+  double slopeFor(int? rating) => rating == null || slopePerRating == 0
+      ? winCurveSlope
+      : slopeBase + slopePerRating * rating.clamp(100, 3200);
+}
