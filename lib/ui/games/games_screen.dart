@@ -119,10 +119,15 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
         ),
         if (games.isEmpty)
           SliverToBoxAdapter(
-            child: _message(
-              recent.games.isEmpty
-                  ? 'No finished standard chess games in the last month or two.'
-                  : 'No games of this kind.',
+            // Plain text: a ListView here would get unbounded height.
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Text(
+                recent.games.isEmpty
+                    ? 'No finished standard chess games in the last month or two.'
+                    : 'No games of this kind.',
+                textAlign: TextAlign.center,
+              ),
             ),
           )
         else
@@ -263,9 +268,10 @@ class GameTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Image(
-                    image: PieceSet.cburnettAssets[asWhite
-                        ? PieceKind.whiteKing
-                        : PieceKind.blackKing]!,
+                    image:
+                        PieceSet.cburnettAssets[asWhite
+                            ? PieceKind.whiteKing
+                            : PieceKind.blackKing]!,
                     semanticLabel: asWhite ? 'Played White' : 'Played Black',
                   ),
                 ),

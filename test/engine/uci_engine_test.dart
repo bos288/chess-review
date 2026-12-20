@@ -105,4 +105,16 @@ void main() {
     engine.stop();
     await expectLater(f, throwsA(isA<AnalysisCancelled>()));
   });
+
+  test('stop between searches cancels the next one before it starts',
+      () async {
+    engine.stop();
+    proc.nextSearch = ['info depth 1 score cp 1 nodes 1 pv a2a3', 'bestmove a2a3'];
+    await expectLater(engine.analyse('fen', nodes: 1 << 30),
+        throwsA(isA<AnalysisCancelled>()));
+    expect(proc.sent.where((c) => c.startsWith('go ')), isEmpty);
+    // Only that one: the search after it runs normally.
+    final r = await engine.analyse('fen', nodes: 1);
+    expect(r.bestMove, 'a2a3');
+  });
 }

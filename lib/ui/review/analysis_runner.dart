@@ -37,11 +37,17 @@ class AnalysisRunner {
   StreamSubscription<AnalysisProgress>? _sub;
   Future<void>? _stopping;
 
+  /// Bumped by every [start] and [pause], so a start whose engine arrives
+  /// after a pause (or after a newer start) knows it is stale.
+  int _generation = 0;
+
   /// Estimated time left in the current phase, once a few positions are done.
   Duration? get remaining {
     final p = progress.value;
     if (p == null || _times.length < 3) return null;
-    final recent = _times.length > 20 ? _times.sublist(_times.length - 20) : _times;
+    final recent = _times.length > 20
+        ? _times.sublist(_times.length - 20)
+        : _times;
     final avg = recent.fold(Duration.zero, (a, b) => a + b) ~/ recent.length;
     return avg * (p.total - p.done);
   }
@@ -52,63 +58,70 @@ class AnalysisRunner {
     if (running.value) return;
     running.value = true;
     error.value = null;
+    final generation = ++_generation;
+    final UciEngine engine;
     try {
-      _engine = await startEngine();
+      engine = await startEngine();
     } catch (e) {
-      running.value = false;
-      error.value = e;
+      if (generation == _generation) {
+        running.value = false;
+        error.value = e;
+      }
       return;
     }
-    if (!running.value) {
-      // pause() was called while the engine was starting.
-      await _engine?.dispose();
-      _engine = null;
+    if (generation != _generation || !running.value) {
+      // pause() (and maybe a newer start()) came while the engine was
+      // starting: this one is stale.
+      await engine.dispose();
       return;
     }
+    _engine = engine;
     if (keepScreenOn) unawaited(WakelockPlus.enable());
     _times.clear();
     _clock
       ..reset()
       ..start();
     AnalysisPhase? phase;
-    _sub = analyzer.run(game, _engine!, username: username).listen(
-      (p) {
-        if (p.phase != phase) {
-          phase = p.phase;
-          _times.clear();
-        } else {
-          _times.add(_clock.elapsed);
-        }
-        _clock
-          ..reset()
-          ..start();
-        progress.value = p;
-      },
-      onError: (Object e) {
-        if (e is! AnalysisCancelled) error.value = e;
-        unawaited(_release());
-      },
-      onDone: () => unawaited(_release()),
-      cancelOnError: true,
-    );
+    _sub = analyzer
+        .run(game, _engine!, username: username)
+        .listen(
+          (p) {
+            if (p.phase != phase) {
+              phase = p.phase;
+              _times.clear();
+            } else {
+              _times.add(_clock.elapsed);
+            }
+            _clock
+              ..reset()
+              ..start();
+            progress.value = p;
+          },
+          onError: (Object e) {
+            if (e is! AnalysisCancelled) error.value = e;
+            unawaited(_release());
+          },
+          onDone: () => unawaited(_release()),
+          cancelOnError: true,
+        );
   }
 
   /// Stops the engine; [start] resumes from the last saved position.
   Future<void> pause() => _stopping ??= () async {
-        running.value = false;
-        _engine?.stop();
-        try {
-          // Cancelling re-throws the error the analyser ends with, which is
-          // the AnalysisCancelled caused by stop() above. The engine must be
-          // released regardless, or the next start() can't create one.
-          await _sub?.cancel();
-        } on AnalysisCancelled {
-          // Expected.
-        } finally {
-          await _release();
-        }
-      }()
-          .whenComplete(() => _stopping = null);
+    _generation++;
+    running.value = false;
+    _engine?.stop();
+    try {
+      // Cancelling re-throws the error the analyser ends with, which is
+      // the AnalysisCancelled caused by stop() above. The engine must be
+      // released regardless, or the next start() can't create one.
+      await _sub?.cancel();
+    } on AnalysisCancelled {
+      // Expected.
+    } finally {
+      await _release();
+    }
+  }().whenComplete(() => _stopping = null);
 
   Future<void> dispose() async {
     await pause();

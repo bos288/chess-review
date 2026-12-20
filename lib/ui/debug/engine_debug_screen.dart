@@ -36,7 +36,9 @@ class _EngineDebugScreenState extends State<EngineDebugScreen> {
     super.dispose();
   }
 
-  void _say(String s) => setState(() => _log.insert(0, s));
+  void _say(String s) {
+    if (mounted) setState(() => _log.insert(0, s));
+  }
 
   Future<UciEngine> _ensureEngine() async {
     final existing = _engine;
@@ -50,8 +52,16 @@ class _EngineDebugScreenState extends State<EngineDebugScreen> {
     }
     final engine = UciEngine(await StockfishProcess.start(nnuePath: path));
     await engine.configure(threads: defaultThreads());
-    _say('Engine started (${_fullNet ? "full" : "light"} net, '
-        '${defaultThreads()} threads) in ${sw.elapsedMilliseconds} ms');
+    if (!mounted) {
+      // Left the screen while the engine was starting: don't leak it, or no
+      // other engine can start.
+      await engine.dispose();
+      throw const AnalysisCancelled();
+    }
+    _say(
+      'Engine started (${_fullNet ? "full" : "light"} net, '
+      '${defaultThreads()} threads) in ${sw.elapsedMilliseconds} ms',
+    );
     return _engine = engine;
   }
 
@@ -83,14 +93,16 @@ class _EngineDebugScreenState extends State<EngineDebugScreen> {
         san.add(s);
         pos = next;
       }
-      _say('#$run · score ${line.score} (side to move) · depth ${line.depth} · '
-          '${r.nodes} nodes · ${r.elapsed.inMilliseconds} ms · '
-          '${r.nps ~/ 1000} knps\n'
-          'best ${r.bestMove} · ${san.join(' ')}');
+      _say(
+        '#$run · score ${line.score} (side to move) · depth ${line.depth} · '
+        '${r.nodes} nodes · ${r.elapsed.inMilliseconds} ms · '
+        '${r.nps ~/ 1000} knps\n'
+        'best ${r.bestMove} · ${san.join(' ')}',
+      );
     } catch (e) {
       _say('Error: $e');
     } finally {
-      setState(() => _busy = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 

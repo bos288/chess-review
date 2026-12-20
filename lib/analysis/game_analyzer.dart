@@ -153,6 +153,19 @@ class GameAnalyzer {
     );
   }
 
+  /// Whether a finished analysis lacks pass 2 at positions the current
+  /// window wants: analyses from before the window was widened. [run] fills
+  /// in only those positions.
+  bool missesSecondPass(ChessComGame game, Iterable<PositionEval> positions) {
+    final g = GamePositions.fromPgn(game.pgn);
+    final evals = {for (final p in positions) p.ply: p};
+    for (var ply = 0; ply < g.plyCount; ply++) {
+      final e = evals[ply];
+      if (e != null && !e.secondDone && _isCandidate(e, g, ply)) return true;
+    }
+    return false;
+  }
+
   bool _isCandidate(PositionEval e, GamePositions g, int ply) {
     if (e.bestMove != g.moves[ply]) return false;
     final whiteToMove = GamePositions.whiteToMove(g.fens[ply]);

@@ -20,20 +20,37 @@ abstract interface class UciProcess {
 
 /// [UciProcess] backed by multistockfish. Only one can be live at a time.
 class StockfishProcess implements UciProcess {
-  StockfishProcess._(this._sf);
+  StockfishProcess._(this._sf, this._released);
 
   final Stockfish _sf;
+  final Completer<void> _released;
+
+  /// Completes when the last engine started has been disposed.
+  static Future<void> _slot = Future.value();
 
   /// Starts Stockfish 19. Pass [nnuePath] for the full network; without it
   /// the small embedded network is used (development only).
+  ///
+  /// multistockfish refuses a second live engine, so this waits until the
+  /// previous one has been disposed (leaving one screen and opening another
+  /// while the old engine is still shutting down).
   static Future<StockfishProcess> start({String? nnuePath}) async {
-    final sf = await Stockfish.create(
-      flavor: nnuePath == null
-          ? StockfishFlavor.light
-          : StockfishFlavor.latestNoNNUE,
-      nnuePath: nnuePath,
-    );
-    return StockfishProcess._(sf);
+    final previous = _slot;
+    final released = Completer<void>();
+    _slot = released.future;
+    await previous;
+    try {
+      final sf = await Stockfish.create(
+        flavor: nnuePath == null
+            ? StockfishFlavor.light
+            : StockfishFlavor.latestNoNNUE,
+        nnuePath: nnuePath,
+      );
+      return StockfishProcess._(sf, released);
+    } catch (_) {
+      released.complete();
+      rethrow;
+    }
   }
 
   @override
@@ -43,7 +60,13 @@ class StockfishProcess implements UciProcess {
   Stream<String> get output => _sf.stdout;
 
   @override
-  Future<void> dispose() => _sf.dispose();
+  Future<void> dispose() async {
+    try {
+      await _sf.dispose();
+    } finally {
+      if (!_released.isCompleted) _released.complete();
+    }
+  }
 }
 
 /// The outcome of one search.
@@ -65,9 +88,8 @@ class EngineResult {
 
   int get nodes => lines.isEmpty ? 0 : (lines.first.nodes ?? 0);
   int get depth => lines.isEmpty ? 0 : lines.first.depth;
-  int get nps => elapsed.inMilliseconds == 0
-      ? 0
-      : nodes * 1000 ~/ elapsed.inMilliseconds;
+  int get nps =>
+      elapsed.inMilliseconds == 0 ? 0 : nodes * 1000 ~/ elapsed.inMilliseconds;
 }
 
 /// Thrown by [UciEngine.analyse] when the search was cancelled with
@@ -97,6 +119,10 @@ class UciEngine implements PositionEvaluator {
   int _multiPv = 1;
   bool _disposed = false;
 
+  /// [stop] arrived between searches: the next search is cancelled before
+  /// it starts, instead of running its whole node budget.
+  bool _stopRequested = false;
+
   /// Sets threads and hash and waits until the engine is ready.
   Future<void> configure({required int threads, int hash = hashMb}) async {
     _process.send('setoption name Threads value $threads');
@@ -121,11 +147,14 @@ class UciEngine implements PositionEvaluator {
 
   Future<EngineResult> _analyse(String fen, int nodes, int multiPv) async {
     if (_disposed) throw const AnalysisCancelled();
+    _throwIfStopRequested();
     if (multiPv != _multiPv) {
       _process.send('setoption name MultiPV value $multiPv');
       _multiPv = multiPv;
     }
     await _isReady();
+    if (_disposed) throw const AnalysisCancelled();
+    _throwIfStopRequested();
 
     final search = _Search(Stopwatch()..start());
     _search = search;
@@ -136,11 +165,21 @@ class UciEngine implements PositionEvaluator {
 
   /// Stops the current search. Its [analyse] future fails with
   /// [AnalysisCancelled].
+  /// Between searches, the next search is cancelled instead.
   void stop() {
     final s = _search;
-    if (s == null) return;
+    if (s == null) {
+      _stopRequested = true;
+      return;
+    }
     s.cancelled = true;
     _process.send('stop');
+  }
+
+  void _throwIfStopRequested() {
+    if (!_stopRequested) return;
+    _stopRequested = false;
+    throw const AnalysisCancelled();
   }
 
   /// Stops any search and shuts the engine down.
@@ -190,11 +229,13 @@ class UciEngine implements PositionEvaluator {
       return;
     }
     final keys = s.lines.keys.toList()..sort();
-    s.done.complete(EngineResult(
-      lines: [for (final k in keys) s.lines[k]!],
-      bestMove: best == '(none)' ? null : best,
-      elapsed: s.clock.elapsed,
-    ));
+    s.done.complete(
+      EngineResult(
+        lines: [for (final k in keys) s.lines[k]!],
+        bestMove: best == '(none)' ? null : best,
+        elapsed: s.clock.elapsed,
+      ),
+    );
   }
 }
 

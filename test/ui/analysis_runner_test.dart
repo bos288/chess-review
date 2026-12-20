@@ -88,4 +88,59 @@ void main() {
     await runner.dispose();
     expect(SlowProcess.live, isFalse);
   });
+
+  test('pause and resume while the engine is starting: one engine, no leak',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    SlowProcess.live = false;
+    final processes = <SlowProcess>[];
+    final starts = <Completer<void>>[];
+    final runner = AnalysisRunner(
+      analyzer: GameAnalyzer(AnalysisStore(db)),
+      game: ChessComGame.fromJson({
+        'url': 'https://www.chess.com/game/live/8',
+        'pgn': '1. e4 e5 *',
+        'rules': 'chess',
+        'white': {'username': 'w', 'rating': 1, 'result': 'win'},
+        'black': {'username': 'b', 'rating': 1, 'result': 'resigned'},
+      }),
+      username: 'w',
+      keepScreenOn: false,
+      startEngine: () async {
+        // Each start waits to be released (like copying the network), then
+        // waits for the previous engine like StockfishProcess.start does.
+        final gate = Completer<void>();
+        starts.add(gate);
+        await gate.future;
+        while (SlowProcess.live) {
+          await Future<void>.delayed(Duration.zero);
+        }
+        final p = SlowProcess();
+        processes.add(p);
+        final e = UciEngine(p);
+        await e.configure(threads: 1);
+        return e;
+      },
+    );
+
+    final first = runner.start(); // engine still starting ...
+    await pumpEventQueue();
+    await runner.pause(); // ... app hidden ...
+    final second = runner.start(); // ... and shown again.
+    await pumpEventQueue();
+    starts[0].complete();
+    await first;
+    expect(SlowProcess.live, isFalse, reason: 'the stale engine is disposed');
+    starts[1].complete();
+    await second;
+    await pumpEventQueue();
+    expect(runner.error.value, isNull);
+    expect(runner.running.value, isTrue);
+    expect(processes, hasLength(2));
+    expect(processes.last.searches, 1);
+
+    await runner.dispose();
+    expect(SlowProcess.live, isFalse);
+  });
 }

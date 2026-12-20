@@ -66,7 +66,19 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     if (row != null) await store.touch(widget.game.id);
     // An unfinished analysis made with older settings is restarted by the
     // analyser; a finished one is kept until the user asks to re-analyse.
-    if (row == null || !row.complete) _analyse();
+    if (row == null || !row.complete) {
+      _analyse();
+      return;
+    }
+    // Finished with the current engine, but from before the pass-2 window
+    // was widened: fill in the few missing positions.
+    if (EngineSettings.current.matches(row) &&
+        _runner.analyzer.missesSecondPass(
+          widget.game,
+          await store.positions(widget.game.id),
+        )) {
+      if (mounted) _analyse();
+    }
   }
 
   void _analyse() {
@@ -99,9 +111,13 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final book = ref.watch(openingBookProvider).value;
     final review = book == null
         ? null
-        : reviewGame(_positions, evals.values, book,
+        : reviewGame(
+            _positions,
+            evals.values,
+            book,
             whiteRating: game.white.rating == 0 ? null : game.white.rating,
-            blackRating: game.black.rating == 0 ? null : game.black.rating);
+            blackRating: game.black.rating == 0 ? null : game.black.rating,
+          );
 
     return Scaffold(
       appBar: AppBar(

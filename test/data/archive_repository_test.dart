@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:chess_review/chesscom/chesscom_api.dart';
 import 'package:chess_review/chesscom/game_link.dart';
+import 'package:chess_review/chesscom/models.dart';
 import 'package:chess_review/data/database.dart';
 import 'package:chess_review/data/repositories/archive_repository.dart';
 import 'package:drift/native.dart';
@@ -103,6 +104,35 @@ void main() {
     final r = await repo.recentGames('abc');
     expect(r.offline, isTrue);
     expect(r.games, hasLength(25));
+  });
+
+  test('offline: a month that fails also falls back to cached games',
+      () async {
+    routes[archives] =
+        () => http.Response(archiveList(['2026/11', '2026/12']), 200);
+    routes[dec] = () => http.Response(monthBody(25), 200);
+    await repo.recentGames('abc');
+
+    routes[dec] = () => throw const SocketException('timed out');
+    final r = await repo.recentGames('abc');
+    expect(r.offline, isTrue);
+    expect(r.games, hasLength(25));
+  });
+
+  test('a month is fetched again on the first day after it ends', () async {
+    // now is 2026-12-19; fetch November as if it were 1 December, 08:00.
+    final early = ArchiveRepository(db, ChessComApi(MockClient((r) async {
+      requested.add(r.url.path);
+      return routes[r.url.path]!();
+    })), clock: () => DateTime.utc(2026, 12, 1, 8));
+    routes[nov] = () => http.Response(monthBody(3), 200);
+    await early.monthGames('abc', const ArchiveMonth(2026, 11));
+    requested.clear();
+    await repo.monthGames('abc', const ArchiveMonth(2026, 11));
+    expect(requested, [nov], reason: 'not final yet when first fetched');
+    requested.clear();
+    await repo.monthGames('abc', const ArchiveMonth(2026, 11));
+    expect(requested, isEmpty, reason: 'final once fetched a day later');
   });
 
   test('unknown user', () async {

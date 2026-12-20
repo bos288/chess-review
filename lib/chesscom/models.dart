@@ -4,12 +4,12 @@ library;
 enum TimeClass { bullet, blitz, rapid, daily, other }
 
 TimeClass _timeClass(String? s) => switch (s) {
-      'bullet' => TimeClass.bullet,
-      'blitz' => TimeClass.blitz,
-      'rapid' => TimeClass.rapid,
-      'daily' => TimeClass.daily,
-      _ => TimeClass.other,
-    };
+  'bullet' => TimeClass.bullet,
+  'blitz' => TimeClass.blitz,
+  'rapid' => TimeClass.rapid,
+  'daily' => TimeClass.daily,
+  _ => TimeClass.other,
+};
 
 /// How the game ended for one player, simplified.
 enum Outcome { win, loss, draw }
@@ -26,8 +26,8 @@ const _drawResults = {
 Outcome _outcome(String result) => result == 'win'
     ? Outcome.win
     : _drawResults.contains(result)
-        ? Outcome.draw
-        : Outcome.loss;
+    ? Outcome.draw
+    : Outcome.loss;
 
 class Player {
   const Player({
@@ -37,10 +37,10 @@ class Player {
   });
 
   factory Player.fromJson(Map<String, dynamic> j) => Player(
-        username: j['username'] as String,
-        rating: (j['rating'] as num?)?.toInt() ?? 0,
-        result: j['result'] as String? ?? '',
-      );
+    username: j['username'] as String,
+    rating: (j['rating'] as num?)?.toInt() ?? 0,
+    result: j['result'] as String? ?? '',
+  );
 
   final String username;
   final int rating;
@@ -115,8 +115,13 @@ class ChessComGame {
   final double? accuracyWhite;
   final double? accuracyBlack;
 
-  /// The numeric id at the end of [url].
-  String get id => url.substring(url.lastIndexOf('/') + 1);
+  /// The number at the end of [url].
+  String get number => url.substring(url.lastIndexOf('/') + 1);
+
+  /// The key analyses are stored under. chess.com numbers live and daily
+  /// games separately, so daily games get a prefix; live games keep the
+  /// bare number, which analyses saved before the prefix existed use.
+  String get id => url.contains('/daily/') ? 'daily-$number' : number;
 
   bool get isStandardChess => rules == 'chess' && pgn.isNotEmpty;
 

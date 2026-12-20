@@ -17,6 +17,14 @@ void main() {
       expect(games, hasLength(3));
       expect(games.first.endTime.isAfter(games.last.endTime), isTrue);
       final g = games.firstWhere((g) => g.id == '97872578329');
+      expect(
+          ChessComGame.fromJson({
+            'url': 'https://www.chess.com/game/daily/97872578329',
+            'white': {'username': 'w'},
+            'black': {'username': 'b'},
+          }).id,
+          'daily-97872578329',
+          reason: 'live and daily games are numbered separately');
       expect(g.url, 'https://www.chess.com/game/live/97872578329');
       expect(g.isStandardChess, isTrue);
       expect(g.timeClass, TimeClass.blitz);

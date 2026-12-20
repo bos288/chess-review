@@ -45,7 +45,8 @@ class RecentUsers extends Table {
 /// computed from [PositionEvals] when the game is opened (CLAUDE.md).
 @DataClassName('AnalysisRow')
 class Analyses extends Table {
-  /// chess.com game id (the number at the end of the game URL).
+  /// [ChessComGame.id]: the number at the end of the game URL, prefixed
+  /// `daily-` for daily games.
   TextColumn get gameId => text()();
 
   /// Lowercase username the game was opened from (board orientation).
@@ -112,22 +113,24 @@ class Settings extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [Archives, RecentUsers, Analyses, PositionEvals, Settings])
+@DriftDatabase(
+  tables: [Archives, RecentUsers, Analyses, PositionEvals, Settings],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
-      : super(executor ?? driftDatabase(name: 'chess_review'));
+    : super(executor ?? driftDatabase(name: 'chess_review'));
 
   @override
   int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.createTable(analyses);
-            await m.createTable(positionEvals);
-          }
-          if (from < 3) await m.createTable(settings);
-        },
-      );
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(analyses);
+        await m.createTable(positionEvals);
+      }
+      if (from < 3) await m.createTable(settings);
+    },
+  );
 }

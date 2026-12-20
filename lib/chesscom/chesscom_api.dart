@@ -39,12 +39,17 @@ class ChessComApi {
     this.userAgent = defaultUserAgent,
     this.maxRetries = 3,
     this.retryDelay = const Duration(seconds: 2),
+    this.requestTimeout = const Duration(seconds: 30),
   });
 
   final http.Client _client;
   final String userAgent;
   final int maxRetries;
   final Duration retryDelay;
+
+  /// A request with no complete response by then fails (TimeoutException),
+  /// like any other network error.
+  final Duration requestTimeout;
 
   Future<void> _queue = Future.value();
 
@@ -78,11 +83,14 @@ class ChessComApi {
   }
 
   Future<String> _fetch(String url, String user) async {
-    for (var attempt = 0;; attempt++) {
-      final res = await _client.get(
-        Uri.parse(url),
-        headers: {'User-Agent': userAgent, 'Accept': 'application/json'},
-      );
+    for (var attempt = 0; ; attempt++) {
+      // A stalled response would block every later request in the queue.
+      final res = await _client
+          .get(
+            Uri.parse(url),
+            headers: {'User-Agent': userAgent, 'Accept': 'application/json'},
+          )
+          .timeout(requestTimeout);
       switch (res.statusCode) {
         case 200:
           return utf8.decode(res.bodyBytes);

@@ -2,7 +2,7 @@
 /// Stockfish 19, using the app's own analyser and node budgets. Skipped
 /// unless STOCKFISH points at the engine:
 ///
-///     STOCKFISH=C:/Users/bobby/dev/stockfish/stockfish/stockfish-windows-x86-64-universal.exe \
+///     STOCKFISH=<path to the official Stockfish 19 binary> \
 ///       flutter test test/calibration/record_engine_output_test.dart
 ///
 /// Games that already have a .evals.json are skipped; set RECORD_ALL=1 to

@@ -15,6 +15,10 @@ import '../database.dart';
 /// The home screen tops up with the previous month below this many games.
 const recentGamesMinimum = 20;
 
+/// How long after a month ends its archive is still re-fetched, because
+/// chess.com publishes games with a delay.
+const monthSettleTime = Duration(hours: 24);
+
 class RecentGames {
   const RecentGames({required this.games, required this.offline});
 
@@ -46,9 +50,12 @@ class GameSearch {
 }
 
 class ArchiveRepository {
-  ArchiveRepository(this._db, this._api,
-      {DateTime Function()? clock, this.afterWrite})
-      : _now = clock ?? DateTime.now;
+  ArchiveRepository(
+    this._db,
+    this._api, {
+    DateTime Function()? clock,
+    this.afterWrite,
+  }) : _now = clock ?? DateTime.now;
 
   /// Called after a month is saved (the storage limit check).
   final Future<void> Function()? afterWrite;
@@ -77,11 +84,20 @@ class ArchiveRepository {
     if (months.isEmpty) return const RecentGames(games: [], offline: false);
 
     final newest = months.last;
-    final games = [...await monthGames(user, newest)];
-    if (games.length < recentGamesMinimum && months.length > 1) {
-      games.addAll(await monthGames(user, months[months.length - 2]));
+    try {
+      final games = [...await monthGames(user, newest)];
+      if (games.length < recentGamesMinimum && months.length > 1) {
+        games.addAll(await monthGames(user, months[months.length - 2]));
+      }
+      return RecentGames(games: games, offline: false);
+    } on UserNotFound {
+      rethrow;
+    } catch (_) {
+      // The list loaded but a month didn't: same fallback as above.
+      final cached = await _cachedRecent(user);
+      if (cached.isEmpty) rethrow;
+      return RecentGames(games: cached, offline: true);
     }
-    return RecentGames(games: games, offline: false);
   }
 
   /// The months the player has games in, newest first (one request).
@@ -99,9 +115,14 @@ class ArchiveRepository {
     for (var i = 0; i < all.length; i++) {
       yield GameSearch(checked: i, total: all.length, month: all[i]);
       for (final g in await monthGames(username, all[i])) {
-        if (g.id == link.id && g.url.contains('/${link.kind}/')) {
+        if (g.number == link.id && g.url.contains('/${link.kind}/')) {
           yield GameSearch(
-              checked: i + 1, total: all.length, month: all[i], found: g, done: true);
+            checked: i + 1,
+            total: all.length,
+            month: all[i],
+            found: g,
+            done: true,
+          );
           return;
         }
       }
@@ -112,12 +133,14 @@ class ArchiveRepository {
   /// Standard-chess games of one month, newest first.
   Future<List<ChessComGame>> monthGames(String username, ArchiveMonth m) async {
     final user = username.trim().toLowerCase();
-    final row = await (_db.select(_db.archives)
-          ..where((a) =>
-              a.username.equals(user) &
-              a.year.equals(m.year) &
-              a.month.equals(m.month)))
-        .getSingleOrNull();
+    final row =
+        await (_db.select(_db.archives)..where(
+              (a) =>
+                  a.username.equals(user) &
+                  a.year.equals(m.year) &
+                  a.month.equals(m.month),
+            ))
+            .getSingleOrNull();
 
     final now = _now();
     if (row != null && row.complete) {
@@ -126,59 +149,74 @@ class ArchiveRepository {
     }
 
     final (_, raw) = await _api.monthGames(user, m);
-    await _db.into(_db.archives).insertOnConflictUpdate(ArchivesCompanion.insert(
-          username: user,
-          year: m.year,
-          month: m.month,
-          json: raw,
-          complete: m.isComplete(now.toUtc()),
-          fetchedAt: now,
-          lastUsedAt: now,
-          sizeBytes: raw.length,
-        ));
-    await afterWrite?.call();
+    await _db
+        .into(_db.archives)
+        .insertOnConflictUpdate(
+          ArchivesCompanion.insert(
+            username: user,
+            year: m.year,
+            month: m.month,
+            json: raw,
+            // chess.com publishes with a delay, so a month only counts as
+            // final (never fetched again) a day after it ended.
+            complete: m.isComplete(now.toUtc().subtract(monthSettleTime)),
+            fetchedAt: now,
+            lastUsedAt: now,
+            sizeBytes: raw.length,
+          ),
+        );
+    try {
+      await afterWrite?.call();
+    } catch (_) {
+      // Storage housekeeping failing mustn't lose the games just fetched.
+    }
     return _standard(raw);
   }
 
   /// Usernames looked up before, most recent first.
   Future<List<String>> recentUsers({int limit = 8}) async {
-    final rows = await (_db.select(_db.recentUsers)
-          ..orderBy([(u) => OrderingTerm.desc(u.lastUsedAt)])
-          ..limit(limit))
-        .get();
+    final rows =
+        await (_db.select(_db.recentUsers)
+              ..orderBy([(u) => OrderingTerm.desc(u.lastUsedAt)])
+              ..limit(limit))
+            .get();
     return [for (final r in rows) r.displayName];
   }
 
-  Future<void> rememberUser(String username) =>
-      _db.into(_db.recentUsers).insertOnConflictUpdate(RecentUsersCompanion.insert(
-            username: username.trim().toLowerCase(),
-            displayName: username.trim(),
-            lastUsedAt: _now(),
-          ));
+  Future<void> rememberUser(String username) => _db
+      .into(_db.recentUsers)
+      .insertOnConflictUpdate(
+        RecentUsersCompanion.insert(
+          username: username.trim().toLowerCase(),
+          displayName: username.trim(),
+          lastUsedAt: _now(),
+        ),
+      );
 
-  Future<void> forgetUser(String username) =>
-      (_db.delete(_db.recentUsers)
-            ..where((u) => u.username.equals(username.trim().toLowerCase())))
-          .go();
+  Future<void> forgetUser(String username) => (_db.delete(
+    _db.recentUsers,
+  )..where((u) => u.username.equals(username.trim().toLowerCase()))).go();
 
   Future<List<ChessComGame>> _cachedRecent(String user) async {
-    final rows = await (_db.select(_db.archives)
-          ..where((a) => a.username.equals(user))
-          ..orderBy([
-            (a) => OrderingTerm.desc(a.year),
-            (a) => OrderingTerm.desc(a.month),
-          ])
-          ..limit(2))
-        .get();
+    final rows =
+        await (_db.select(_db.archives)
+              ..where((a) => a.username.equals(user))
+              ..orderBy([
+                (a) => OrderingTerm.desc(a.year),
+                (a) => OrderingTerm.desc(a.month),
+              ])
+              ..limit(2))
+            .get();
     return [for (final r in rows) ..._standard(r.json)];
   }
 
   Future<void> _touch(String user, ArchiveMonth m, DateTime now) =>
-      (_db.update(_db.archives)
-            ..where((a) =>
+      (_db.update(_db.archives)..where(
+            (a) =>
                 a.username.equals(user) &
                 a.year.equals(m.year) &
-                a.month.equals(m.month)))
+                a.month.equals(m.month),
+          ))
           .write(ArchivesCompanion(lastUsedAt: Value(now)));
 
   static List<ChessComGame> _standard(String raw) =>

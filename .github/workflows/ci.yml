@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch: # "Run workflow" button, for a fresh iPhone beta
 
 jobs:
   android:
@@ -43,4 +44,16 @@ jobs:
           path: assets/nnue
           key: nnue-${{ hashFiles('tool/fetch_nnue.dart') }}
       - run: dart run tool/fetch_nnue.dart
-      - run: flutter build ios --no-codesign
+      # A release build (optimised Stockfish) packed as an unsigned .ipa.
+      # Sideloadly on Windows signs it with a free Apple ID and installs it
+      # on the iPhone; free-account installs expire after 7 days.
+      - run: flutter build ios --release --no-codesign
+      - run: |
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry chess-review-beta.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chess-review-beta-ipa
+          path: chess-review-beta.ipa
+          retention-days: 14
