@@ -6,14 +6,22 @@ import 'ui/debug/engine_debug_screen.dart';
 import 'ui/games/games_screen.dart';
 import 'ui/games/older_games.dart';
 import 'ui/home/home_screen.dart';
+import 'ui/search/search_screen.dart';
 import 'ui/review/review_screen.dart';
 import 'ui/settings/about_screen.dart';
 import 'ui/settings/settings_screen.dart';
 import 'ui/theme/app_theme.dart';
 
-final _router = GoRouter(
+/// A player's profile: their header and recent games.
+String profilePath(String username) =>
+    '/games/${Uri.encodeComponent(username)}';
+
+GoRouter _buildRouter(String initialLocation) => GoRouter(
+  initialLocation: initialLocation,
   routes: [
-    GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
+    GoRoute(path: '/', redirect: (_, _) => '/welcome'),
+    GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
+    GoRoute(path: '/search', builder: (_, _) => const SearchScreen()),
     GoRoute(
       path: '/games/:username',
       builder: (_, state) =>
@@ -51,8 +59,17 @@ final _router = GoRouter(
   ],
 );
 
-class ChessReviewApp extends StatelessWidget {
-  const ChessReviewApp({super.key});
+class ChessReviewApp extends StatefulWidget {
+  const ChessReviewApp({super.key, this.initialLocation = '/welcome'});
+
+  final String initialLocation;
+
+  @override
+  State<ChessReviewApp> createState() => _ChessReviewAppState();
+}
+
+class _ChessReviewAppState extends State<ChessReviewApp> {
+  late final _router = _buildRouter(widget.initialLocation);
 
   @override
   Widget build(BuildContext context) {

@@ -106,6 +106,11 @@ class _SummaryCardState extends State<SummaryCard> {
                 style: text.bodySmall,
               ),
             ),
+            if (profile?.country case final c?
+                when CountryFlag.emoji(c) != null) ...[
+              const SizedBox(width: 4),
+              CountryFlag(c, size: 12),
+            ],
           ],
         ),
         Text(

@@ -2531,6 +2531,17 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _countryMeta = const VerificationMeta(
+    'country',
+  );
+  @override
+  late final GeneratedColumn<String> country = GeneratedColumn<String>(
+    'country',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
     'fetchedAt',
   );
@@ -2543,7 +2554,13 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [username, avatarUrl, title, fetchedAt];
+  List<GeneratedColumn> get $columns => [
+    username,
+    avatarUrl,
+    title,
+    country,
+    fetchedAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2576,6 +2593,12 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         title.isAcceptableOrUnknown(data['title']!, _titleMeta),
       );
     }
+    if (data.containsKey('country')) {
+      context.handle(
+        _countryMeta,
+        country.isAcceptableOrUnknown(data['country']!, _countryMeta),
+      );
+    }
     if (data.containsKey('fetched_at')) {
       context.handle(
         _fetchedAtMeta,
@@ -2605,6 +2628,10 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         DriftSqlType.string,
         data['${effectivePrefix}title'],
       ),
+      country: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}country'],
+      ),
       fetchedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}fetched_at'],
@@ -2623,11 +2650,13 @@ class Profile extends DataClass implements Insertable<Profile> {
   final String username;
   final String? avatarUrl;
   final String? title;
+  final String? country;
   final DateTime fetchedAt;
   const Profile({
     required this.username,
     this.avatarUrl,
     this.title,
+    this.country,
     required this.fetchedAt,
   });
   @override
@@ -2639,6 +2668,9 @@ class Profile extends DataClass implements Insertable<Profile> {
     }
     if (!nullToAbsent || title != null) {
       map['title'] = Variable<String>(title);
+    }
+    if (!nullToAbsent || country != null) {
+      map['country'] = Variable<String>(country);
     }
     map['fetched_at'] = Variable<DateTime>(fetchedAt);
     return map;
@@ -2653,6 +2685,9 @@ class Profile extends DataClass implements Insertable<Profile> {
       title: title == null && nullToAbsent
           ? const Value.absent()
           : Value(title),
+      country: country == null && nullToAbsent
+          ? const Value.absent()
+          : Value(country),
       fetchedAt: Value(fetchedAt),
     );
   }
@@ -2666,6 +2701,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       username: serializer.fromJson<String>(json['username']),
       avatarUrl: serializer.fromJson<String?>(json['avatarUrl']),
       title: serializer.fromJson<String?>(json['title']),
+      country: serializer.fromJson<String?>(json['country']),
       fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
     );
   }
@@ -2676,6 +2712,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       'username': serializer.toJson<String>(username),
       'avatarUrl': serializer.toJson<String?>(avatarUrl),
       'title': serializer.toJson<String?>(title),
+      'country': serializer.toJson<String?>(country),
       'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
     };
   }
@@ -2684,11 +2721,13 @@ class Profile extends DataClass implements Insertable<Profile> {
     String? username,
     Value<String?> avatarUrl = const Value.absent(),
     Value<String?> title = const Value.absent(),
+    Value<String?> country = const Value.absent(),
     DateTime? fetchedAt,
   }) => Profile(
     username: username ?? this.username,
     avatarUrl: avatarUrl.present ? avatarUrl.value : this.avatarUrl,
     title: title.present ? title.value : this.title,
+    country: country.present ? country.value : this.country,
     fetchedAt: fetchedAt ?? this.fetchedAt,
   );
   Profile copyWithCompanion(ProfilesCompanion data) {
@@ -2696,6 +2735,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       username: data.username.present ? data.username.value : this.username,
       avatarUrl: data.avatarUrl.present ? data.avatarUrl.value : this.avatarUrl,
       title: data.title.present ? data.title.value : this.title,
+      country: data.country.present ? data.country.value : this.country,
       fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
     );
   }
@@ -2706,13 +2746,15 @@ class Profile extends DataClass implements Insertable<Profile> {
           ..write('username: $username, ')
           ..write('avatarUrl: $avatarUrl, ')
           ..write('title: $title, ')
+          ..write('country: $country, ')
           ..write('fetchedAt: $fetchedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(username, avatarUrl, title, fetchedAt);
+  int get hashCode =>
+      Object.hash(username, avatarUrl, title, country, fetchedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2720,6 +2762,7 @@ class Profile extends DataClass implements Insertable<Profile> {
           other.username == this.username &&
           other.avatarUrl == this.avatarUrl &&
           other.title == this.title &&
+          other.country == this.country &&
           other.fetchedAt == this.fetchedAt);
 }
 
@@ -2727,12 +2770,14 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
   final Value<String> username;
   final Value<String?> avatarUrl;
   final Value<String?> title;
+  final Value<String?> country;
   final Value<DateTime> fetchedAt;
   final Value<int> rowid;
   const ProfilesCompanion({
     this.username = const Value.absent(),
     this.avatarUrl = const Value.absent(),
     this.title = const Value.absent(),
+    this.country = const Value.absent(),
     this.fetchedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2740,6 +2785,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     required String username,
     this.avatarUrl = const Value.absent(),
     this.title = const Value.absent(),
+    this.country = const Value.absent(),
     required DateTime fetchedAt,
     this.rowid = const Value.absent(),
   }) : username = Value(username),
@@ -2748,6 +2794,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Expression<String>? username,
     Expression<String>? avatarUrl,
     Expression<String>? title,
+    Expression<String>? country,
     Expression<DateTime>? fetchedAt,
     Expression<int>? rowid,
   }) {
@@ -2755,6 +2802,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
       if (username != null) 'username': username,
       if (avatarUrl != null) 'avatar_url': avatarUrl,
       if (title != null) 'title': title,
+      if (country != null) 'country': country,
       if (fetchedAt != null) 'fetched_at': fetchedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2764,6 +2812,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Value<String>? username,
     Value<String?>? avatarUrl,
     Value<String?>? title,
+    Value<String?>? country,
     Value<DateTime>? fetchedAt,
     Value<int>? rowid,
   }) {
@@ -2771,6 +2820,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
       username: username ?? this.username,
       avatarUrl: avatarUrl ?? this.avatarUrl,
       title: title ?? this.title,
+      country: country ?? this.country,
       fetchedAt: fetchedAt ?? this.fetchedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -2788,6 +2838,9 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     if (title.present) {
       map['title'] = Variable<String>(title.value);
     }
+    if (country.present) {
+      map['country'] = Variable<String>(country.value);
+    }
     if (fetchedAt.present) {
       map['fetched_at'] = Variable<DateTime>(fetchedAt.value);
     }
@@ -2803,6 +2856,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
           ..write('username: $username, ')
           ..write('avatarUrl: $avatarUrl, ')
           ..write('title: $title, ')
+          ..write('country: $country, ')
           ..write('fetchedAt: $fetchedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -4116,6 +4170,7 @@ typedef $$ProfilesTableCreateCompanionBuilder = ProfilesCompanion Function({
   required String username,
   Value<String?> avatarUrl,
   Value<String?> title,
+  Value<String?> country,
   required DateTime fetchedAt,
   Value<int> rowid,
 });
@@ -4123,6 +4178,7 @@ typedef $$ProfilesTableUpdateCompanionBuilder = ProfilesCompanion Function({
   Value<String> username,
   Value<String?> avatarUrl,
   Value<String?> title,
+  Value<String?> country,
   Value<DateTime> fetchedAt,
   Value<int> rowid,
 });
@@ -4148,6 +4204,11 @@ class $$ProfilesTableFilterComposer
 
   ColumnFilters<String> get title => $composableBuilder(
     column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get country => $composableBuilder(
+    column: $table.country,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4181,6 +4242,11 @@ class $$ProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get country => $composableBuilder(
+    column: $table.country,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get fetchedAt => $composableBuilder(
     column: $table.fetchedAt,
     builder: (column) => ColumnOrderings(column),
@@ -4204,6 +4270,9 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumn<String> get title =>
       $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get country =>
+      $composableBuilder(column: $table.country, builder: (column) => column);
 
   GeneratedColumn<DateTime> get fetchedAt =>
       $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
@@ -4240,12 +4309,14 @@ class $$ProfilesTableTableManager
                 Value<String> username = const Value.absent(),
                 Value<String?> avatarUrl = const Value.absent(),
                 Value<String?> title = const Value.absent(),
+                Value<String?> country = const Value.absent(),
                 Value<DateTime> fetchedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProfilesCompanion(
                 username: username,
                 avatarUrl: avatarUrl,
                 title: title,
+                country: country,
                 fetchedAt: fetchedAt,
                 rowid: rowid,
               ),
@@ -4254,12 +4325,14 @@ class $$ProfilesTableTableManager
                 required String username,
                 Value<String?> avatarUrl = const Value.absent(),
                 Value<String?> title = const Value.absent(),
+                Value<String?> country = const Value.absent(),
                 required DateTime fetchedAt,
                 Value<int> rowid = const Value.absent(),
               }) => ProfilesCompanion.insert(
                 username: username,
                 avatarUrl: avatarUrl,
                 title: title,
+                country: country,
                 fetchedAt: fetchedAt,
                 rowid: rowid,
               ),

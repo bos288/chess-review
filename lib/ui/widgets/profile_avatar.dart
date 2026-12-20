@@ -51,3 +51,25 @@ class ProfileTitle extends ConsumerWidget {
           );
   }
 }
+
+/// The player's country flag, or nothing.
+class ProfileFlag extends ConsumerWidget {
+  const ProfileFlag({super.key, required this.username, this.size = 14});
+
+  final String username;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final country = ref
+        .watch(profileProvider(username.toLowerCase()))
+        .value
+        ?.country;
+    return country == null || CountryFlag.emoji(country) == null
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: CountryFlag(country, size: size),
+          );
+  }
+}

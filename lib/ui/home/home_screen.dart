@@ -1,4 +1,5 @@
-/// Start screen: enter a chess.com username, or pick a recent one.
+/// First launch only: asks for the user's own chess.com username, then
+/// opens their profile. Afterwards the app starts on that profile.
 library;
 
 import 'dart:math' as math;
@@ -14,17 +15,20 @@ import '../../providers.dart';
 import '../review/move_labels.dart';
 import '../theme/app_theme.dart';
 import '../widgets/fade_rise.dart';
-import '../widgets/profile_avatar.dart';
+import '../../app.dart';
+import '../../chesscom/chesscom_api.dart';
 
-class HomeScreen extends ConsumerStatefulWidget {
-  const HomeScreen({super.key});
+class WelcomeScreen extends ConsumerStatefulWidget {
+  const WelcomeScreen({super.key});
 
   @override
-  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
+class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   final _username = TextEditingController();
+  bool _checking = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -32,38 +36,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
-  // chess.com usernames: letters, digits, '_' and '-', 3–25 characters.
-  static final _valid = RegExp(r'^[A-Za-z0-9_-]{3,25}$');
-
-  Future<void> _open(String name) async {
-    final user = name.trim();
-    if (!_valid.hasMatch(user)) return;
+  /// Checks the account exists, remembers it as the user's own, and opens
+  /// their profile in place of this screen.
+  Future<void> _continue() async {
+    final user = _username.text.trim();
+    if (!validUsername.hasMatch(user) || _checking) return;
+    setState(() {
+      _checking = true;
+      _error = null;
+    });
+    try {
+      await ref.read(chessComApiProvider).archives(user);
+    } on UserNotFound {
+      setState(() {
+        _checking = false;
+        _error = 'There is no chess.com player called $user';
+      });
+      return;
+    } catch (_) {
+      setState(() {
+        _checking = false;
+        _error = "Couldn't reach chess.com. Check the connection and try again";
+      });
+      return;
+    }
+    await ref.read(settingsStoreProvider).setMyUsername(user);
     await ref.read(archiveRepositoryProvider).rememberUser(user);
-    ref.invalidate(recentUsersProvider);
-    if (mounted) context.push('/games/${Uri.encodeComponent(user)}');
+    ref.invalidate(settingsProvider);
+    if (mounted) context.go(profilePath(user));
   }
 
   @override
   Widget build(BuildContext context) {
-    final recent = ref.watch(recentUsersProvider).value ?? const [];
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Chess Review'),
-        actions: [
-          PopupMenuButton<String>(
-            tooltip: 'Menu',
-            icon: const Icon(Icons.more_vert_rounded),
-            position: PopupMenuPosition.under,
-            onSelected: (route) => context.push(route),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: '/settings', child: Text('Settings')),
-              PopupMenuItem(value: '/about', child: Text('About')),
-              PopupMenuItem(value: '/debug/engine', child: Text('Engine test')),
-            ],
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Chess Review')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
@@ -78,7 +85,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 const SizedBox(height: 8),
                 Text(
                   'Stockfish checks every move on this phone, marks the '
-                  'mistakes and gives each player an accuracy.',
+                  'mistakes and gives each player an accuracy. Start with '
+                  'your chess.com username.',
                   style: text.bodyLarge?.copyWith(
                     color: AppColors.textSecondary,
                   ),
@@ -92,96 +100,44 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: ValueListenableBuilder(
               valueListenable: _username,
               builder: (context, value, _) {
-                final ok = _valid.hasMatch(value.text.trim());
+                final ok = validUsername.hasMatch(value.text.trim());
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     TextField(
                       controller: _username,
                       autocorrect: false,
-                      textInputAction: TextInputAction.search,
-                      decoration: const InputDecoration(
-                        labelText: 'chess.com username',
-                        prefixIcon: Icon(Icons.person_outline_rounded),
+                      enabled: !_checking,
+                      textInputAction: TextInputAction.done,
+                      decoration: InputDecoration(
+                        labelText: 'Your chess.com username',
+                        prefixIcon: const Icon(Icons.person_outline_rounded),
+                        errorText: _error,
                       ),
-                      onSubmitted: _open,
+                      onChanged: (_) {
+                        if (_error != null) setState(() => _error = null);
+                      },
+                      onSubmitted: (_) => _continue(),
                     ),
                     const SizedBox(height: 12),
                     FilledButton(
-                      onPressed: ok ? () => _open(value.text) : null,
-                      child: const Text('Show games'),
+                      onPressed: ok && !_checking ? _continue : null,
+                      child: _checking
+                          ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Continue'),
                     ),
                   ],
                 );
               },
             ),
           ),
-          if (recent.isNotEmpty) ...[
-            const SizedBox(height: 32),
-            Text('Recent players', style: text.labelMedium),
-            const SizedBox(height: 8),
-            Card(
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  for (final (i, name) in recent.indexed) ...[
-                    if (i > 0) const Divider(indent: 56),
-                    _RecentRow(
-                      name: name,
-                      onOpen: () => _open(name),
-                      onRemove: () async {
-                        await ref
-                            .read(archiveRepositoryProvider)
-                            .forgetUser(name);
-                        ref.invalidate(recentUsersProvider);
-                      },
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );
   }
-}
-
-class _RecentRow extends StatelessWidget {
-  const _RecentRow({
-    required this.name,
-    required this.onOpen,
-    required this.onRemove,
-  });
-
-  final String name;
-  final VoidCallback onOpen;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onOpen,
-    child: SizedBox(
-      height: 52,
-      child: Row(
-        children: [
-          const SizedBox(width: 16),
-          ProfileAvatar(username: name, size: 32),
-          const SizedBox(width: 12),
-          ProfileTitle(username: name),
-          Expanded(
-            child: Text(name, style: Theme.of(context).textTheme.bodyLarge),
-          ),
-          IconButton(
-            tooltip: 'Remove $name',
-            icon: const Icon(Icons.close_rounded, size: 18),
-            onPressed: onRemove,
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-    ),
-  );
 }
 
 /// What a review looks like: Legall's mate after 5. Nxe5, a brilliant

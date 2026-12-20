@@ -111,6 +111,7 @@ class Profiles extends Table {
   TextColumn get username => text()();
   TextColumn get avatarUrl => text().nullable()();
   TextColumn get title => text().nullable()();
+  TextColumn get country => text().nullable()();
   DateTimeColumn get fetchedAt => dateTime()();
 
   @override
@@ -134,7 +135,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'chess_review'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -145,6 +146,11 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 3) await m.createTable(settings);
       if (from < 4) await m.createTable(profiles);
+      if (from == 4) {
+        await m.addColumn(profiles, profiles.country);
+        // Fetched without the country: fetch again rather than wait a week.
+        await delete(profiles).go();
+      }
     },
   );
 }

@@ -184,7 +184,12 @@ class ArchiveMonth implements Comparable<ArchiveMonth> {
 /// What we show of a chess.com player besides the name: their picture and
 /// title (GM, IM, ...), from `/pub/player/{username}`.
 class PlayerProfile {
-  const PlayerProfile({required this.username, this.avatarUrl, this.title});
+  const PlayerProfile({
+    required this.username,
+    this.avatarUrl,
+    this.title,
+    this.country,
+  });
 
   factory PlayerProfile.fromJson(String username, Map<String, dynamic> j) {
     final avatar = j['avatar'] as String?;
@@ -195,11 +200,23 @@ class PlayerProfile {
           ? avatar
           : null,
       title: j['title'] as String?,
+      country: _countryCode(j['country'] as String?),
     );
+  }
+
+  /// "https://api.chess.com/pub/country/US" -> "US".
+  static String? _countryCode(String? url) {
+    if (url == null) return null;
+    final code = url.substring(url.lastIndexOf('/') + 1).toUpperCase();
+    return RegExp(r'^[A-Z]{2}$').hasMatch(code) ? code : null;
   }
 
   /// Lowercase.
   final String username;
   final String? avatarUrl;
   final String? title;
+
+  /// chess.com's two-letter country code: ISO 3166 ("US"), or one of its
+  /// own X- codes ("XE" England, "XX" international).
+  final String? country;
 }

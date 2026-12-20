@@ -166,3 +166,51 @@ class TitleBadge extends StatelessWidget {
     ),
   );
 }
+
+/// A country as its flag. chess.com's own codes for the UK nations get their
+/// flags; its other X- codes (international, regions) show nothing.
+class CountryFlag extends StatelessWidget {
+  const CountryFlag(this.code, {super.key, this.size = 14});
+
+  final String code;
+  final double size;
+
+  static const _subdivisions = {
+    'XE': 'gbeng', // England
+    'XS': 'gbsct', // Scotland
+    'XW': 'gbwls', // Wales
+  };
+
+  /// The flag emoji for [code], or null.
+  static String? emoji(String code) {
+    final c = code.toUpperCase();
+    if (_subdivisions[c] case final tag?) {
+      // Black flag + tag letters + cancel tag.
+      return String.fromCharCodes([
+        0x1F3F4,
+        for (final u in tag.codeUnits) 0xE0000 + u,
+        0xE007F,
+      ]);
+    }
+    if (c.startsWith('X') || !RegExp(r'^[A-Z]{2}$').hasMatch(c)) return null;
+    return String.fromCharCodes([
+      for (final u in c.codeUnits) 0x1F1E6 + u - 0x41,
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = emoji(code);
+    if (e == null) return const SizedBox.shrink();
+    return Semantics(
+      label: 'Country $code',
+      child: ExcludeSemantics(
+        child: Text(
+          e,
+          textScaler: TextScaler.noScaling,
+          style: TextStyle(fontSize: size, height: 1.1),
+        ),
+      ),
+    );
+  }
+}

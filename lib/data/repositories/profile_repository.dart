@@ -30,6 +30,7 @@ class ProfileRepository {
             username: user,
             avatarUrl: row.avatarUrl,
             title: row.title,
+            country: row.country,
           );
     if (row != null && _now().difference(row.fetchedAt) < profileMaxAge) {
       return cached;
@@ -43,6 +44,7 @@ class ProfileRepository {
               username: user,
               avatarUrl: Value(p.avatarUrl),
               title: Value(p.title),
+              country: Value(p.country),
               fetchedAt: _now(),
             ),
           );

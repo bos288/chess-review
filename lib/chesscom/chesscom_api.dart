@@ -19,6 +19,9 @@ const defaultUserAgent =
     'chess_review/0.1 (open-source on-device game review app; '
     'https://github.com/bos288/chess-review)';
 
+/// chess.com usernames: letters, digits, '_' and '-', 3 to 25 characters.
+final validUsername = RegExp(r'^[A-Za-z0-9_-]{3,25}$');
+
 class UserNotFound implements Exception {
   const UserNotFound(this.username);
   final String username;

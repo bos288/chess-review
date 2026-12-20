@@ -33,24 +33,77 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
   /// Rows that have played their entrance (only the first screenful does).
   final _entered = <int>{};
 
+  Future<void> _menu(_MenuItem item) async {
+    switch (item) {
+      case _MenuItem.months:
+        await context.push('/games/${widget.username}/months');
+      case _MenuItem.link:
+        await _findByLink();
+      case _MenuItem.settings:
+        await context.push('/settings');
+      case _MenuItem.about:
+        await context.push('/about');
+      case _MenuItem.engine:
+        await context.push('/debug/engine');
+      case _MenuItem.changeAccount:
+        // Analyses and cached games stay; only the starting profile changes.
+        await ref.read(settingsStoreProvider).setMyUsername(null);
+        ref.invalidate(settingsProvider);
+        if (mounted) context.go('/welcome');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = recentGamesProvider(widget.username);
     final state = ref.watch(provider);
+    final me = ref.watch(settingsProvider).value?.myUsername;
+    final mine =
+        me != null && me.toLowerCase() == widget.username.toLowerCase();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Games'),
+        title: Text(mine ? 'Your profile' : 'Profile'),
         actions: [
           IconButton(
-            tooltip: 'Older games',
-            icon: const Icon(Icons.calendar_month),
-            onPressed: () => context.push('/games/${widget.username}/months'),
+            tooltip: 'Search players',
+            icon: const Icon(Icons.search_rounded),
+            onPressed: () => context.push('/search'),
           ),
-          IconButton(
-            tooltip: 'Find a game by link',
-            icon: const Icon(Icons.link),
-            onPressed: _findByLink,
+          PopupMenuButton<_MenuItem>(
+            tooltip: 'Menu',
+            icon: const Icon(Icons.more_vert_rounded),
+            position: PopupMenuPosition.under,
+            onSelected: _menu,
+            itemBuilder: (_) => [
+              const PopupMenuItem(
+                value: _MenuItem.months,
+                child: Text('Older games'),
+              ),
+              const PopupMenuItem(
+                value: _MenuItem.link,
+                child: Text('Find a game by link'),
+              ),
+              if (mine) ...[
+                const PopupMenuDivider(),
+                const PopupMenuItem(
+                  value: _MenuItem.settings,
+                  child: Text('Settings'),
+                ),
+                const PopupMenuItem(
+                  value: _MenuItem.about,
+                  child: Text('About'),
+                ),
+                const PopupMenuItem(
+                  value: _MenuItem.engine,
+                  child: Text('Engine test'),
+                ),
+                const PopupMenuItem(
+                  value: _MenuItem.changeAccount,
+                  child: Text('Change account'),
+                ),
+              ],
+            ],
           ),
         ],
       ),
@@ -240,6 +293,7 @@ class GameTile extends StatelessWidget {
                           style: text.titleSmall,
                         ),
                       ),
+                      ProfileFlag(username: opp.username),
                       const SizedBox(width: 8),
                       Text(
                         '${opp.rating}',
@@ -306,6 +360,8 @@ class GameTile extends StatelessWidget {
 
 /// The searched player: picture, title, name, and their current rating in
 /// each time control, read from their latest game of that kind.
+enum _MenuItem { months, link, settings, about, engine, changeAccount }
+
 class _PlayerHeader extends StatelessWidget {
   const _PlayerHeader({required this.username, required this.games});
 
@@ -349,6 +405,7 @@ class _PlayerHeader extends StatelessWidget {
                         style: text.titleMedium,
                       ),
                     ),
+                    ProfileFlag(username: username, size: 16),
                   ],
                 ),
                 if (ratings.isNotEmpty) ...[

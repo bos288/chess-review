@@ -12,7 +12,12 @@ class AppSettings {
     this.storageLimitMb = defaultStorageLimitMb,
     this.threads,
     this.moveSounds = true,
+    this.myUsername,
   });
+
+  /// The app user's own chess.com account: the profile the app opens on.
+  /// Null until the welcome screen has asked for it.
+  final String? myUsername;
 
   final int storageLimitMb;
 
@@ -39,8 +44,15 @@ class SettingsStore {
           int.tryParse(rows['storageLimitMb'] ?? '') ?? defaultStorageLimitMb,
       threads: int.tryParse(rows['threads'] ?? ''),
       moveSounds: rows['moveSounds'] != 'false',
+      myUsername: rows['myUsername'],
     );
   }
+
+  Future<void> setMyUsername(String? name) => name == null
+      ? (_db.delete(
+          _db.settings,
+        )..where((s) => s.key.equals('myUsername'))).go()
+      : _put('myUsername', name);
 
   Future<void> setMoveSounds(bool on) => _put('moveSounds', '$on');
 

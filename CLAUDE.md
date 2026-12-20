@@ -53,7 +53,7 @@ A Flutter app for Android and iOS that analyses **finished** chess.com games **o
 
 ### chess.com data
 - Published-Data API: `/pub/player/{username}/games/archives` and `/pub/player/{username}/games/{YYYY}/{MM}`. The username must be lowercase. Send a descriptive `User-Agent` and fetch archives one at a time. Players' pictures and titles come from `/pub/player/{username}` (own queue, cached in the `Profiles` table for a week; the pictures themselves load from the URL it gives, on chess.com's image host). There is **no endpoint for fetching a single game by ID**, and unofficial endpoints must not be used.
-- **Home screen:** the most recent games (the current month, plus the previous month if the current one has few games).
+- **Profiles:** the welcome screen appears only on first launch and asks for the user's own username (checked against chess.com); after that the app opens on their profile (picture, title, country flag, ratings, then recent games: the current month, plus the previous month if the current one has few games). The search button opens any other player's profile. The public API has no name search, so suggestions are players looked at before and the user's opponents, plus an exact lookup of the typed name.
 - **Finding older games:** a month picker with an opponent filter, and "paste game link", which scans monthly archives backwards with progress and a cancel button.
 - Standard chess only (`rules == "chess"`). Exclude chess960 and other variants. Include all time classes, with a filter.
 - Past-month archives never change and are cached. The current month is always re-fetched.

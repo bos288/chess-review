@@ -130,6 +130,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             Flexible(
               child: Text(opp.username, overflow: TextOverflow.ellipsis),
             ),
+            ProfileFlag(username: opp.username, size: 16),
           ],
         ),
         actions: [

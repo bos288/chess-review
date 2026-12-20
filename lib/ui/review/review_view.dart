@@ -596,6 +596,11 @@ class _PlayerStrip extends StatelessWidget {
                 style: text.titleSmall,
               ),
             ),
+            if (profile?.country case final c?
+                when CountryFlag.emoji(c) != null) ...[
+              const SizedBox(width: 6),
+              CountryFlag(c),
+            ],
             const SizedBox(width: 8),
             Text(
               '${player.rating}',

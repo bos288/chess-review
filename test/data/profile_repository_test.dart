@@ -36,6 +36,7 @@ void main() {
       jsonEncode({
         'avatar': 'https://images.chesscomfiles.com/uploads/v1/user/1.jpeg',
         'title': 'GM',
+        'country': 'https://api.chess.com/pub/country/NO',
       }),
       200,
     );
@@ -45,6 +46,7 @@ void main() {
   test('fetched once, then cached for a week', () async {
     final p = await repo().profile('Magnus');
     expect(p?.title, 'GM');
+    expect(p?.country, 'NO');
     expect(p?.avatarUrl, startsWith('https://images.chesscomfiles.com/'));
     await repo().profile('magnus');
     expect(requests, 1);
@@ -58,6 +60,7 @@ void main() {
     now = now.add(const Duration(days: 8));
     reply = () => throw const SocketException('offline');
     expect((await repo().profile('magnus'))?.title, 'GM');
+    expect((await repo().profile('magnus'))?.country, 'NO'); // from the cache
   });
 
   test('no profile and no network: null, no error', () async {
