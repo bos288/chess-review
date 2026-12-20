@@ -55,7 +55,11 @@ final evals = [
   ev(7, terminal: 'checkmate'),
 ];
 
-Future<void> pumpReview(WidgetTester tester, {bool userIsWhite = true}) async {
+Future<void> pumpReview(
+  WidgetTester tester, {
+  bool userIsWhite = true,
+  void Function({required bool capture})? onMoveSound,
+}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.625;
   addTearDown(tester.view.reset);
@@ -70,6 +74,7 @@ Future<void> pumpReview(WidgetTester tester, {bool userIsWhite = true}) async {
           evals: {for (final e in evals) e.ply: e},
           review: reviewGame(positions, evals, OpeningBook.empty),
           userIsWhite: userIsWhite,
+          onMoveSound: onMoveSound,
         ),
       ),
     ),
@@ -101,7 +106,8 @@ void main() {
     await pumpReview(tester);
     await startReview(tester);
     expect(find.text('1. e4 is the best move'), findsOneWidget);
-    expect(find.text('Evaluation +0.30 → +0.30'), findsOneWidget);
+    // The coach says only the label: no evaluation, no engine line.
+    expect(find.textContaining('Evaluation'), findsNothing);
     expect(find.text('0.3'), findsOneWidget); // eval bar: +0.30
     expect(button(tester, 'Previous move').onPressed, isNull);
 
@@ -119,7 +125,7 @@ void main() {
   });
 
   testWidgets(
-    'next blunder finds the user\'s blunder and shows the best move',
+    'next blunder finds the user\'s blunder and the coach explains it',
     (tester) async {
       await pumpReview(tester, userIsWhite: false);
       await startReview(tester);
@@ -130,8 +136,7 @@ void main() {
       await tester.tap(find.byTooltip('Next blunder'));
       await tester.pumpAndSettle();
       expect(find.text('3... Nf6 is a blunder'), findsOneWidget);
-      expect(find.text('Best was Qe7'), findsOneWidget);
-      expect(find.text('4. Qxf7#'), findsOneWidget); // the engine line
+      expect(find.text('This allows Qxf7#.'), findsOneWidget);
       expect(button(tester, 'Next blunder').onPressed, isNull);
     },
   );
@@ -181,12 +186,37 @@ void main() {
     );
   });
 
-  test('engine lines in SAN', () {
-    final g = GamePositions.fromPgn(pgn);
-    expect(lineToSan(g.fens[0], 'e2e4 e7e5 g1f3'), '1. e4 e5 2. Nf3');
-    expect(lineToSan(g.fens[1], 'e7e5 g1f3'), '1... e5 2. Nf3');
-    expect(lineToSan(g.fens[5], 'd8e7', numbered: false), 'Qe7');
-    expect(lineToSan(g.fens[0], ''), isNull);
-    expect(lineToSan(g.fens[0], 'e2e5'), isNull); // illegal
+  testWidgets('the summary counts six move types, the rest behind the arrow', (
+    tester,
+  ) async {
+    await pumpReview(tester);
+    for (final t in [
+      'Brilliant',
+      'Great',
+      'Best',
+      'Mistake',
+      'Miss',
+      'Blunder',
+    ]) {
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
+    expect(find.text('Inaccuracy'), findsNothing);
+    await tester.tap(find.byTooltip('All move types'));
+    await tester.pumpAndSettle();
+    for (final t in ['Excellent', 'Good', 'Book', 'Inaccuracy']) {
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
+  });
+
+  testWidgets('moving plays a sound, a capture its own', (tester) async {
+    final played = <bool>[];
+    await pumpReview(
+      tester,
+      onMoveSound: ({required bool capture}) => played.add(capture),
+    );
+    await startReview(tester); // 1. e4
+    await tester.tap(find.byTooltip('Last move')); // 4. Qxf7#
+    await tester.pumpAndSettle();
+    expect(played, [false, true]);
   });
 }

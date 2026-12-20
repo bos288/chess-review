@@ -38,6 +38,10 @@ const secondPassMaxWin = 0.95;
 // win probability it gives away compared with the best move:
 //   excellent ≤ 0.02 < good ≤ 0.05 < inaccuracy ≤ 0.10 < mistake ≤ 0.20 < blunder
 
+/// A different move losing at most this much is also "best": chess.com's
+/// engine, at its own depth, often ranks such near-equal moves first.
+const bestMaxLoss = 0.0;
+
 const excellentMaxLoss = 0.02;
 const goodMaxLoss = 0.05;
 const inaccuracyMaxLoss = 0.10;
@@ -117,7 +121,11 @@ class ReviewTuning {
     this.missBelowStart = missMaxBelowStart,
     this.accuracyHarmonicWeight = gameAccuracyHarmonicWeight,
     this.brilliantWinBefore = brilliantMaxWinBefore,
+    this.bestLoss = bestMaxLoss,
   });
+
+  /// A move losing at most this much counts as best, like the engine's own.
+  final double bestLoss;
 
   /// Brilliant: the mover's win probability before the move is below this.
   final double brilliantWinBefore;

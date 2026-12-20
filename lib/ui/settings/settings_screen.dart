@@ -1,4 +1,5 @@
-/// Settings: storage limit and usage, clearing saved data, engine threads.
+/// Settings: storage limit and usage, clearing saved data, move sounds,
+/// engine threads.
 library;
 
 import 'dart:async';
@@ -12,7 +13,8 @@ import '../../data/storage_manager.dart';
 import '../../providers.dart';
 
 final _usageProvider = FutureProvider.autoDispose<StorageUsage>(
-    (ref) => ref.watch(storageManagerProvider).usage());
+  (ref) => ref.watch(storageManagerProvider).usage(),
+);
 
 String _mb(int bytes) => bytes < 1024 * 1024
     ? '${(bytes / 1024).ceil()} KB'
@@ -42,11 +44,13 @@ class SettingsScreen extends ConsumerWidget {
                 ListTile(title: Text('Storage', style: text.titleMedium)),
                 ListTile(
                   title: const Text('Used'),
-                  subtitle: Text(usage == null
-                      ? '…'
-                      : '${_mb(usage.totalBytes)} of ${settings.storageLimitMb} MB '
-                          '(games ${_mb(usage.archiveBytes)}, '
-                          'analyses ${_mb(usage.analysisBytes)})'),
+                  subtitle: Text(
+                    usage == null
+                        ? '…'
+                        : '${_mb(usage.totalBytes)} of ${settings.storageLimitMb} MB '
+                              '(games ${_mb(usage.archiveBytes)}, '
+                              'analyses ${_mb(usage.analysisBytes)})',
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -55,8 +59,11 @@ class SettingsScreen extends ConsumerWidget {
                     segments: [
                       for (final mb in storageLimitChoices)
                         ButtonSegment(
-                            value: mb,
-                            label: Text(mb >= 1000 ? '${mb ~/ 1000} GB' : '$mb MB')),
+                          value: mb,
+                          label: Text(
+                            mb >= 1000 ? '${mb ~/ 1000} GB' : '$mb MB',
+                          ),
+                        ),
                     ],
                     selected: {settings.storageLimitMb},
                     onSelectionChanged: (v) async {
@@ -70,18 +77,30 @@ class SettingsScreen extends ConsumerWidget {
                 const ListTile(
                   dense: true,
                   subtitle: Text(
-                      'Over the limit, the least recently used saved games are '
-                      'removed first, then analyses. Starred games and '
-                      'unfinished analyses are always kept.'),
+                    'Over the limit, the least recently used saved games are '
+                    'removed first, then analyses. Starred games and '
+                    'unfinished analyses are always kept.',
+                  ),
                 ),
                 ListTile(
                   leading: const Icon(Icons.delete_sweep_outlined),
                   title: const Text('Clear saved game lists'),
                   subtitle: const Text(
-                      'Analyses are kept; game lists are fetched again.'),
+                    'Analyses are kept; game lists are fetched again.',
+                  ),
                   onTap: () async {
                     await ref.read(storageManagerProvider).clearArchives();
                     ref.invalidate(_usageProvider);
+                  },
+                ),
+                const Divider(),
+                SwitchListTile(
+                  title: const Text('Move sounds'),
+                  subtitle: const Text('When stepping through a review'),
+                  value: settings.moveSounds,
+                  onChanged: (on) async {
+                    await ref.read(settingsStoreProvider).setMoveSounds(on);
+                    ref.invalidate(settingsProvider);
                   },
                 ),
                 const Divider(),
@@ -89,8 +108,9 @@ class SettingsScreen extends ConsumerWidget {
                 ListTile(
                   title: const Text('Threads'),
                   subtitle: Text(
-                      'Auto uses up to 4 on phones with 8 or more cores. '
-                      'This phone has ${Platform.numberOfProcessors} cores.'),
+                    'Auto uses up to 4 on phones with 8 or more cores. '
+                    'This phone has ${Platform.numberOfProcessors} cores.',
+                  ),
                   trailing: DropdownButton<int?>(
                     value: settings.threads,
                     items: const [

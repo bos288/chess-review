@@ -28,6 +28,7 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  audioplayers: ^6.8.1
   chessground: ^11.1.2
   cupertino_icons: ^2.0.0
   dartchess: ^0.15.0
@@ -76,6 +77,8 @@ flutter:
     - assets/nnue/
     # Book positions, built by `dart run tool/build_openings.dart`.
     - assets/openings/
+    # Move sounds, made by `python tool/make_sounds.py`.
+    - assets/sounds/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

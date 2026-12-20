@@ -190,6 +190,29 @@ void main() {
     });
   });
 
+  group('coach explanations', () {
+    test('a hanging piece', () {
+      final c = MoveClassifier(
+          GamePositions.fromPgn('1. e4 e5 2. Ba6 *'),
+          {
+            2: ev(2, cp: 30, best: 'g1f3'),
+            3: ev(3, cp: -300, best: 'b7a6', pv: 'b7a6 g1f3'),
+          },
+          bookPlies: 0);
+      final l = c.classify(2)!;
+      expect(l, MoveLabel.blunder);
+      expect(c.reason(2, l),
+          'This leaves your bishop on a6 to be taken: bxa6 wins it.');
+    });
+    test('a quiet move gets no explanation', () {
+      final c = MoveClassifier(
+          GamePositions.fromPgn('1. e4 *'),
+          {0: ev(0, cp: 30, best: 'e2e4'), 1: ev(1, cp: 30)},
+          bookPlies: 0);
+      expect(c.reason(0, c.classify(0)!), isNull);
+    });
+  });
+
   group('miss', () {
     // 2.Ba6?? hangs the bishop; 2...Nf6 doesn't take it.
     const pgn = '1. e4 e5 2. Ba6 Nf6 *';

@@ -141,6 +141,7 @@ class MoveClassifier {
       if (delay <= mateDelayGood) return MoveLabel.good;
       return MoveLabel.inaccuracy;
     }
+    if (loss <= tuning.bestLoss) return MoveLabel.best;
     if (loss <= excellentMaxLoss) return MoveLabel.excellent;
     if (loss <= goodMaxLoss) return MoveLabel.good;
     if (loss <= inaccuracyMaxLoss) return MoveLabel.inaccuracy;
@@ -261,12 +262,160 @@ class MoveClassifier {
     return true;
   }
 
-  /// Why move [ply] got its label, for brilliant and great moves; null for
-  /// the rest. Valid after [classify] has labelled it.
-  String? reason(int ply, MoveLabel label) =>
-      label == MoveLabel.brilliant || label == MoveLabel.great
-      ? _reasons[ply]
-      : null;
+  /// What the coach says about move [ply] beyond its label: why a move is
+  /// brilliant or great, and what a blunder, mistake or miss gives away.
+  /// Null for the rest. Valid after [classify] has labelled it.
+  String? reason(int ply, MoveLabel label) => switch (label) {
+    MoveLabel.brilliant || MoveLabel.great => _reasons[ply],
+    MoveLabel.blunder || MoveLabel.mistake => _lossReason(ply),
+    MoveLabel.miss => _missReason(ply),
+    _ => null,
+  };
+
+  /// What a bad move allows, read from the engine's line after it.
+  String? _lossReason(int ply) {
+    final after = evals[ply + 1];
+    if (after == null) return null;
+    final pos = position(ply);
+    final mover = pos.turn;
+    final them = mover == Side.white ? 'Black' : 'White';
+    final line = _playOut(pos.play(_move(ply)), after.pv, mover);
+    final mate = _moverMate(after, mover == Side.white);
+    if (mate != null && mate < 0) {
+      final reply = line.firstSan == null
+          ? ''
+          : ', starting with ${line.firstSan}';
+      return mate == -1
+          ? 'This allows ${line.firstSan ?? 'checkmate'}.'
+          : 'This allows $them to force checkmate in ${-mate}$reply.';
+    }
+    final had = _moverMate(evals[ply]!, mover == Side.white);
+    final best = _bestSan(ply);
+    String? missedMate() => had != null && had > 0 && best != null
+        ? (had == 1
+              ? 'This misses checkmate: $best.'
+              : 'This misses a forced checkmate in $had, starting with $best.')
+        : null;
+    // A quick mate matters most, then lost material, then a long mate.
+    if (had != null && had <= 3) {
+      if (missedMate() case final m?) return m;
+    }
+    final start = materialBalance(pos.board, mover);
+    final lost = start - line.endBalance;
+    if (lost >= blunderMinMaterialLoss && line.firstSan != null) {
+      final piece = line.biggestLoss;
+      // Name the piece when the loss is about that piece, else "material".
+      final what = piece != null && lost >= pieceValue(piece.$1) - 1
+          ? _yourPiece(piece.$1)
+          : 'material';
+      if (line.firstCaptures && piece != null && line.firstTarget == piece.$2) {
+        return 'This leaves your ${piece.$1.name} on ${piece.$2.name} to be '
+            'taken: ${line.firstSan} wins it.';
+      }
+      return 'After ${line.firstSan}, $them wins $what.';
+    }
+    if (missedMate() case final m?) return m;
+    final winAfter = moverWin(ply, ply + 1);
+    final tail = best == null ? '' : ' $best was better.';
+    if (moverWin(ply, ply) >= 0.6 && winAfter < 0.55) {
+      return 'This gives away your advantage.$tail';
+    }
+    if (winAfter < 0.3) return 'This leaves you in a losing position.$tail';
+    return 'This makes your position a lot worse.$tail';
+  }
+
+  /// What the reply to the opponent's mistake failed to take.
+  String? _missReason(int ply) {
+    final before = evals[ply];
+    final best = _bestSan(ply);
+    if (before == null || best == null) return null;
+    final pos = position(ply);
+    final mover = pos.turn;
+    final them = mover == Side.white ? 'Black' : 'White';
+    final had = _moverMate(before, mover == Side.white);
+    if (had != null && had > 0) {
+      return had == 1
+          ? "$them's last move was a mistake. $best was checkmate."
+          : "$them's last move was a mistake. $best would have forced "
+                'checkmate in $had.';
+    }
+    final line = _playOut(pos, before.pv, mover);
+    final won = line.endBalance - materialBalance(pos.board, mover);
+    final piece = line.biggestGain;
+    if (won >= blunderMinMaterialLoss &&
+        piece != null &&
+        won >= pieceValue(piece) - 1) {
+      return "$them's last move was a mistake. $best would have won "
+          '${piece == Role.pawn ? 'a pawn' : 'the ${piece.name}'}.';
+    }
+    if (won >= blunderMinMaterialLoss) {
+      return '$them\'s last move was a mistake. $best would have won '
+          'material.';
+    }
+    return '$them\'s last move was a mistake, and $best would have made '
+        'the most of it.';
+  }
+
+  static String _yourPiece(Role role) =>
+      role == Role.pawn ? 'a pawn' : 'your ${role.name}';
+
+  /// The engine's best move before move [ply], in SAN.
+  String? _bestSan(int ply) {
+    final best = evals[ply]?.bestMove;
+    return best == null ? null : _san(position(ply), best);
+  }
+
+  /// Plays the engine's [pv] from [start] for [blunderLookaheadPlies] plies
+  /// and settles a pending exchange, from [side]'s point of view.
+  _LineOutcome _playOut(Position start, String pv, Side side) {
+    Position pos = start;
+    String? firstSan;
+    var firstCaptures = false;
+    Square? firstTarget;
+    (Role, Square)? biggestLoss;
+    Role? biggestGain;
+    Square? lastTo;
+    final ucis = pv.split(' ').where((s) => s.isNotEmpty);
+    for (final uci in ucis.take(blunderLookaheadPlies)) {
+      final m = Move.parse(uci);
+      if (m is! NormalMove) break;
+      final move = pos.normalizeMove(m);
+      if (move is! NormalMove || !pos.isLegal(move)) break;
+      final victim = pos.board.pieceAt(move.to);
+      if (victim != null && victim.color != pos.turn) {
+        if (victim.color == side) {
+          if (biggestLoss == null ||
+              pieceValue(victim.role) > pieceValue(biggestLoss.$1)) {
+            biggestLoss = (victim.role, move.to);
+          }
+        } else if (biggestGain == null ||
+            pieceValue(victim.role) > pieceValue(biggestGain)) {
+          biggestGain = victim.role;
+        }
+      }
+      final (next, san) = pos.makeSan(move);
+      if (firstSan == null) {
+        firstSan = san;
+        firstCaptures = victim != null;
+        firstTarget = move.to;
+      }
+      pos = next;
+      lastTo = move.to;
+    }
+    var end = materialBalance(pos.board, side);
+    if (lastTo != null) {
+      final pending = math.max(0, see(pos.board, lastTo, pos.turn));
+      end += pos.turn == side ? pending : -pending;
+    }
+    return _LineOutcome(
+      endBalance: end,
+      firstSan: firstSan,
+      firstCaptures: firstCaptures,
+      firstTarget: firstTarget,
+      biggestLoss: biggestLoss,
+      biggestGain: biggestGain,
+    );
+  }
 
   final _reasons = <int, String>{};
 
@@ -337,4 +486,29 @@ class MoveClassifier {
     }
     return 0;
   }
+}
+
+/// The engine's line played out: material at the end, its first move, and
+/// the biggest piece each side loses along it.
+class _LineOutcome {
+  const _LineOutcome({
+    required this.endBalance,
+    required this.firstSan,
+    required this.firstCaptures,
+    required this.firstTarget,
+    required this.biggestLoss,
+    required this.biggestGain,
+  });
+
+  /// Material balance at the end, for the side it was played out for.
+  final int endBalance;
+  final String? firstSan;
+  final bool firstCaptures;
+  final Square? firstTarget;
+
+  /// That side's most valuable piece taken along the line, and where.
+  final (Role, Square)? biggestLoss;
+
+  /// The opponent's most valuable piece taken along the line.
+  final Role? biggestGain;
 }

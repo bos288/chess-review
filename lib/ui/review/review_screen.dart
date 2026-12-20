@@ -179,6 +179,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               evals: evals,
               review: review,
               userIsWhite: asWhite,
+              onMoveSound: ref.watch(settingsProvider).value?.moveSounds ?? true
+                  ? ref.read(moveSoundsProvider).play
+                  : null,
             ),
           ),
         ],

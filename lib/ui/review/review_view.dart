@@ -19,9 +19,9 @@ import '../../analysis/see.dart';
 import '../../analysis/win_probability.dart';
 import '../../chesscom/models.dart';
 import '../../data/database.dart';
-import '../format.dart';
 import '../theme/app_theme.dart';
 import '../widgets/fade_rise.dart';
+import 'coach_bubble.dart';
 import 'eval_bar.dart';
 import 'eval_graph.dart';
 import 'move_labels.dart';
@@ -36,7 +36,12 @@ class ReviewView extends StatefulWidget {
     required this.evals,
     required this.review,
     required this.userIsWhite,
+    this.onMoveSound,
   });
+
+  /// Called when the board steps to another position, with whether the
+  /// move just shown was a capture. Null: silent.
+  final void Function({required bool capture})? onMoveSound;
 
   final ChessComGame game;
   final GamePositions positions;
@@ -94,6 +99,11 @@ class _ReviewViewState extends State<ReviewView> {
   void _go(int ply) {
     final next = ply.clamp(0, _g.plyCount);
     if (next == _ply) return;
+    if (next > 0) {
+      // The move that leads to the position shown (stepping back replays
+      // the earlier move's sound, as on a real board).
+      widget.onMoveSound?.call(capture: _g.sans[next - 1].contains('x'));
+    }
     setState(() => _ply = next);
     _board.updatePosition(_boardData(next));
   }
@@ -247,14 +257,23 @@ class _ReviewViewState extends State<ReviewView> {
     return LayoutBuilder(
       builder: (context, c) {
         const barWidth = 20.0;
+        // Everything but the board has a fixed height: coach, two player
+        // strips, graph, move strip.
+        const fixed = coachHeight + 2 * 44 + 44 + 44;
         final boardSize = math
-            .min(c.maxWidth - barWidth, c.maxHeight * 0.56)
+            .min(c.maxWidth - barWidth, c.maxHeight - fixed)
+            .clamp(160.0, double.infinity)
             .floorToDouble();
         final top = _whiteAtBottom ? widget.game.black : widget.game.white;
         final bottom = _whiteAtBottom ? widget.game.white : widget.game.black;
 
         return Column(
           children: [
+            CoachBubble(
+              moveName: move < 0 ? null : _moveName(move),
+              label: moveReview?.label,
+              reason: moveReview?.reason,
+            ),
             _PlayerStrip(
               player: top,
               white: !_whiteAtBottom,
@@ -344,28 +363,6 @@ class _ReviewViewState extends State<ReviewView> {
               whiteFirst: GamePositions.whiteToMove(_g.fens[0]),
               firstMoveNumber: int.tryParse(_g.fens[0].split(' ').last) ?? 1,
             ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: AnimatedSwitcher(
-                  duration: AppDurations.swap,
-                  switchInCurve: appCurve,
-                  switchOutCurve: appCurve,
-                  transitionBuilder: _fadeRise,
-                  layoutBuilder: (current, previous) => Stack(
-                    alignment: Alignment.topCenter,
-                    children: [...previous, ?current],
-                  ),
-                  child: _MovePanel(
-                    key: ValueKey(_ply),
-                    positions: _g,
-                    evals: widget.evals,
-                    move: move,
-                    review: moveReview,
-                  ),
-                ),
-              ),
-            ),
           ],
         );
       },
@@ -404,6 +401,14 @@ class _ReviewViewState extends State<ReviewView> {
         ),
       ],
     );
+  }
+
+  /// "12... Nf6" for move [move].
+  String _moveName(int move) {
+    final fen = _g.fens[move];
+    final number = int.tryParse(fen.split(' ').last) ?? 1;
+    return '$number${GamePositions.whiteToMove(fen) ? '.' : '...'} '
+        '${_g.sans[move]}';
   }
 
   /// White's material lead in pawns at [fen].
@@ -589,153 +594,4 @@ class _PlayerStrip extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The selected move: its label, the evaluation before and after, the best
-/// move if it wasn't played, and the engine's line from here.
-class _MovePanel extends StatelessWidget {
-  const _MovePanel({
-    super.key,
-    required this.positions,
-    required this.evals,
-    required this.move,
-    required this.review,
-  });
-
-  final GamePositions positions;
-  final Map<int, PositionEval> evals;
-  final int move;
-  final MoveReview? review;
-
-  String _eval(int ply) {
-    final e = evals[ply]!;
-    return formatEval(
-      terminal: e.terminal,
-      cp: e.cp,
-      mate: e.mate,
-      whiteToMove: GamePositions.whiteToMove(positions.fens[ply]),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final g = positions;
-    final label = review?.label;
-    final fen = g.fens[move];
-    final number = int.tryParse(fen.split(' ').last) ?? 1;
-    final moveName =
-        '$number${GamePositions.whiteToMove(fen) ? '.' : '...'} '
-        '${g.sans[move]}';
-    final before = evals[move], after = evals[move + 1];
-    final best = before?.bestMove;
-    final bestSan =
-        label != MoveLabel.book && best != null && best != g.moves[move]
-        ? lineToSan(fen, best, numbered: false)
-        : null;
-    final line = after == null ? null : lineToSan(g.fens[move + 1], after.pv);
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                if (label != null) ...[
-                  LabelBadge(label, size: 28),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: label == null ? moveName : '$moveName '),
-                        if (label != null)
-                          TextSpan(
-                            text: label.phrase,
-                            style: TextStyle(color: label.color),
-                          ),
-                      ],
-                    ),
-                    style: text.titleMedium,
-                  ),
-                ),
-              ],
-            ),
-            if (review?.reason case final reason?) ...[
-              const SizedBox(height: 8),
-              Text(reason, style: text.bodyMedium),
-            ],
-            const SizedBox(height: 8),
-            Text(
-              before != null && after != null
-                  ? 'Evaluation ${_eval(move)} → ${_eval(move + 1)}'
-                  : 'Not analysed yet',
-              style: text.bodySmall?.copyWith(fontFeatures: tabular),
-            ),
-            if (bestSan != null) ...[
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  const LabelBadge(MoveLabel.best, size: 20),
-                  const SizedBox(width: 8),
-                  Text('Best was $bestSan', style: text.bodyMedium),
-                ],
-              ),
-            ],
-            if (line != null) ...[
-              const SizedBox(height: 12),
-              Text('Engine line', style: text.labelMedium),
-              const SizedBox(height: 4),
-              Text(
-                line,
-                style: text.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                  fontFeatures: tabular,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A line of UCI moves played from [fen], in SAN: "15... Nc6 16. Rd1 Qe7".
-/// At most [maxPlies]; null if nothing could be read.
-String? lineToSan(
-  String fen,
-  String uciLine, {
-  int maxPlies = 10,
-  bool numbered = true,
-}) {
-  final ucis = uciLine
-      .split(' ')
-      .where((s) => s.isNotEmpty)
-      .take(maxPlies)
-      .toList();
-  if (ucis.isEmpty) return null;
-  Position pos;
-  try {
-    pos = Chess.fromSetup(Setup.parseFen(fen));
-  } on PositionSetupException {
-    return null;
-  }
-  final out = <String>[];
-  for (final uci in ucis) {
-    final m = Move.parse(uci);
-    if (m == null || !pos.isLegal(m)) break;
-    if (numbered && pos.turn == Side.white) {
-      out.add('${pos.fullmoves}.');
-    } else if (numbered && out.isEmpty) {
-      out.add('${pos.fullmoves}...');
-    }
-    final (next, san) = pos.makeSan(m);
-    out.add(san);
-    pos = next;
-  }
-  return out.isEmpty ? null : out.join(' ');
 }

@@ -14,7 +14,25 @@ export 'move_labels.dart' show LabelBadge;
 
 const _column = 76.0;
 
-class SummaryCard extends StatelessWidget {
+/// Counted up front in the summary, as on chess.com ...
+const _mainLabels = [
+  MoveLabel.brilliant,
+  MoveLabel.great,
+  MoveLabel.best,
+  MoveLabel.mistake,
+  MoveLabel.miss,
+  MoveLabel.blunder,
+];
+
+/// ... and behind the arrow.
+const _moreLabels = [
+  MoveLabel.excellent,
+  MoveLabel.good,
+  MoveLabel.book,
+  MoveLabel.inaccuracy,
+];
+
+class SummaryCard extends StatefulWidget {
   const SummaryCard({
     super.key,
     required this.review,
@@ -29,8 +47,17 @@ class SummaryCard extends StatelessWidget {
   final String? openingName;
 
   @override
+  State<SummaryCard> createState() => _SummaryCardState();
+}
+
+class _SummaryCardState extends State<SummaryCard> {
+  bool _more = false;
+
+  @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final review = widget.review;
+    final openingName = widget.openingName;
 
     Widget row(
       Widget label,
@@ -77,9 +104,28 @@ class SummaryCard extends StatelessWidget {
       ),
     );
 
+    Widget labelRow(MoveLabel label) => row(
+      Row(
+        children: [
+          LabelBadge(label, size: 20),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              label.title,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
+              style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
+            ),
+          ),
+        ],
+      ),
+      count(label, review.white.count(label)),
+      count(label, review.black.count(label)),
+    );
+
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 8, 12),
+        padding: const EdgeInsets.fromLTRB(16, 16, 8, 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -94,7 +140,7 @@ class SummaryCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      openingName!,
+                      openingName,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: text.bodySmall,
@@ -106,8 +152,8 @@ class SummaryCard extends StatelessWidget {
             ],
             row(
               const SizedBox(),
-              player(whiteName, true),
-              player(blackName, false),
+              player(widget.whiteName, true),
+              player(widget.blackName, false),
               height: 56,
             ),
             const SizedBox(height: 8),
@@ -121,27 +167,27 @@ class SummaryCard extends StatelessWidget {
               padding: EdgeInsets.only(top: 12, bottom: 4, right: 8),
               child: Divider(),
             ),
-            for (final label in MoveLabel.values)
-              row(
-                Row(
-                  children: [
-                    LabelBadge(label, size: 20),
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: Text(
-                        label.title,
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
-                        style: text.bodyMedium?.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
+            for (final label in _mainLabels) labelRow(label),
+            AnimatedSize(
+              duration: AppDurations.swap,
+              curve: appCurve,
+              alignment: Alignment.topCenter,
+              child: _more
+                  ? Column(children: [for (final l in _moreLabels) labelRow(l)])
+                  : const SizedBox(width: double.infinity),
+            ),
+            Center(
+              child: IconButton(
+                tooltip: _more ? 'Fewer move types' : 'All move types',
+                onPressed: () => setState(() => _more = !_more),
+                icon: AnimatedRotation(
+                  turns: _more ? 0.5 : 0,
+                  duration: AppDurations.swap,
+                  curve: appCurve,
+                  child: const Icon(Icons.keyboard_arrow_down_rounded),
                 ),
-                count(label, review.white.count(label)),
-                count(label, review.black.count(label)),
               ),
+            ),
           ],
         ),
       ),

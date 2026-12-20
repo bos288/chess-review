@@ -52,13 +52,10 @@ final _candidates = <String, ReviewTuning>{
     greatSkipInCheck: true,
     accuracyHarmonicWeight: 0.5,
   ),
-  'fixed curve': const ReviewTuning(slopePerRating: 0),
-  'Lichess accuracy': const ReviewTuning(accuracyHarmonicWeight: 0.5),
-  'great 0.08': const ReviewTuning(greatGap: 0.08),
-  'great 0.12': const ReviewTuning(greatGap: 0.12),
-  'brilliant < 0.95': const ReviewTuning(brilliantWinBefore: 0.95),
-  'brilliant < 0.98': const ReviewTuning(brilliantWinBefore: 0.98),
-  'brilliant < 1.0': const ReviewTuning(brilliantWinBefore: 1.0),
+  'best ≤ 0.002': const ReviewTuning(bestLoss: 0.002),
+  'best ≤ 0.005': const ReviewTuning(bestLoss: 0.005),
+  'best ≤ 0.008': const ReviewTuning(bestLoss: 0.008),
+  'best ≤ 0.012': const ReviewTuning(bestLoss: 0.012),
 };
 
 void main() {
