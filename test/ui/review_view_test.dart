@@ -1,3 +1,4 @@
+import 'package:chess_review/analysis/classifier.dart';
 import 'package:chess_review/analysis/game_positions.dart';
 import 'package:chess_review/analysis/game_review.dart';
 import 'package:chess_review/analysis/openings.dart';
@@ -5,6 +6,7 @@ import 'package:chess_review/chesscom/models.dart';
 import 'package:chess_review/data/database.dart';
 import 'package:chess_review/ui/review/eval_bar.dart';
 import 'package:chess_review/ui/review/eval_graph.dart';
+import 'package:chess_review/ui/review/move_strip.dart';
 import 'package:chess_review/ui/review/review_view.dart';
 import 'package:chess_review/ui/theme/app_theme.dart';
 import 'package:chessground/chessground.dart';
@@ -59,8 +61,9 @@ Future<void> pumpReview(
   WidgetTester tester, {
   bool userIsWhite = true,
   void Function({required bool capture})? onMoveSound,
+  double width = 1080,
 }) async {
-  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.physicalSize = Size(width, 2400);
   tester.view.devicePixelRatio = 2.625;
   addTearDown(tester.view.reset);
   final positions = GamePositions.fromPgn(pgn);
@@ -233,5 +236,51 @@ void main() {
     await tester.tap(find.byTooltip('Last move')); // 4. Qxf7#
     await tester.pumpAndSettle();
     expect(played, [false, true]);
+  });
+
+  testWidgets('Next jumps to the next key move of either player', (
+    tester,
+  ) async {
+    await pumpReview(tester);
+    await startReview(tester);
+    const key = {
+      MoveLabel.brilliant,
+      MoveLabel.great,
+      MoveLabel.best,
+      MoveLabel.mistake,
+      MoveLabel.miss,
+      MoveLabel.blunder,
+    };
+    final review = reviewGame(
+      GamePositions.fromPgn(pgn),
+      evals,
+      OpeningBook.empty,
+    );
+    int current() => tester.widget<MoveStrip>(find.byType(MoveStrip)).current;
+    final expected = [
+      for (var m = 1; m < review.moves.length; m++)
+        if (key.contains(review.moves[m]?.label)) m + 1,
+    ];
+    expect(expected, isNotEmpty);
+    for (final ply in expected) {
+      await tester.tap(find.byTooltip('Next key move'));
+      await tester.pumpAndSettle();
+      expect(current(), ply);
+    }
+    final next = tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Next'),
+        matching: find.byWidgetPredicate((w) => w is FilledButton),
+      ),
+    );
+    expect(next.onPressed, isNull); // no key move left
+  });
+
+  testWidgets('the board page fits a narrow phone', (tester) async {
+    await pumpReview(tester, width: 360 * 2.625);
+    await startReview(tester);
+    expect(tester.takeException(), isNull); // no overflow
+    expect(find.byTooltip('Previous move'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
   });
 }

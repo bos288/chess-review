@@ -114,6 +114,26 @@ class _ReviewViewState extends State<ReviewView> {
 
   /// The position after the user's next mistake (or blunder) after the one
   /// shown, if any.
+  /// Moves "Next" stops at: the ones worth a look, for either player.
+  static const keyLabels = {
+    MoveLabel.brilliant,
+    MoveLabel.great,
+    MoveLabel.best,
+    MoveLabel.mistake,
+    MoveLabel.miss,
+    MoveLabel.blunder,
+  };
+
+  /// The ply of the next key move after the current one, or null.
+  int? _nextKey() {
+    final moves = widget.review?.moves;
+    if (moves == null) return null;
+    for (var m = _ply; m < moves.length; m++) {
+      if (keyLabels.contains(moves[m]?.label)) return m + 1;
+    }
+    return null;
+  }
+
   int? _nextError({required bool blundersOnly}) {
     final moves = widget.review?.moves;
     if (moves == null) return null;
@@ -361,15 +381,33 @@ class _ReviewViewState extends State<ReviewView> {
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
               child: _graph(height: 40),
             ),
-            MoveStrip(
-              sans: _g.sans,
-              labels: [
-                for (var m = 0; m < _g.plyCount; m++) review?.moves[m]?.label,
+            Row(
+              children: [
+                _StepButton(
+                  tooltip: 'Previous move',
+                  icon: Icons.chevron_left_rounded,
+                  onPressed: _ply > 1 ? () => _go(_ply - 1) : null,
+                ),
+                Expanded(
+                  child: MoveStrip(
+                    sans: _g.sans,
+                    labels: [
+                      for (var m = 0; m < _g.plyCount; m++)
+                        review?.moves[m]?.label,
+                    ],
+                    current: _ply,
+                    onSelect: _go,
+                    whiteFirst: GamePositions.whiteToMove(_g.fens[0]),
+                    firstMoveNumber:
+                        int.tryParse(_g.fens[0].split(' ').last) ?? 1,
+                  ),
+                ),
+                _StepButton(
+                  tooltip: 'Next move',
+                  icon: Icons.chevron_right_rounded,
+                  onPressed: _ply >= _g.plyCount ? null : () => _go(_ply + 1),
+                ),
               ],
-              current: _ply,
-              onSelect: _go,
-              whiteFirst: GamePositions.whiteToMove(_g.fens[0]),
-              firstMoveNumber: int.tryParse(_g.fens[0].split(' ').last) ?? 1,
             ),
           ],
         );
@@ -435,65 +473,84 @@ class _ReviewViewState extends State<ReviewView> {
     final nextMistake = _nextError(blundersOnly: false);
     final nextBlunder = _nextError(blundersOnly: true);
     final atEnd = _ply >= _g.plyCount;
-    Widget step(String tooltip, IconData icon, VoidCallback? onPressed) =>
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: IconButton(
-              tooltip: tooltip,
-              onPressed: onPressed,
-              icon: Icon(icon, size: 28),
-              style: IconButton.styleFrom(
-                backgroundColor: AppColors.raised,
-                foregroundColor: AppColors.text,
-                disabledBackgroundColor: AppColors.card,
-                minimumSize: const Size(0, 48),
-              ),
+    final nextKey = _nextKey();
+    // Compact icons leave room for "Next" on a 360 dp phone.
+    return IconButtonTheme(
+      data: IconButtonThemeData(
+        style: IconButton.styleFrom(visualDensity: VisualDensity.compact),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Summary',
+            icon: const Icon(Icons.summarize_outlined),
+            onPressed: () => _go(0),
+          ),
+          _JumpButton(
+            tooltip: 'Next mistake',
+            label: MoveLabel.mistake,
+            target: nextMistake,
+            onPressed: _go,
+          ),
+          _JumpButton(
+            tooltip: 'Next blunder',
+            label: MoveLabel.blunder,
+            target: nextBlunder,
+            onPressed: _go,
+          ),
+          IconButton(
+            tooltip: 'Last move',
+            icon: const Icon(Icons.last_page_rounded),
+            onPressed: atEnd ? null : () => _go(_g.plyCount),
+          ),
+          IconButton(
+            tooltip: 'Flip board',
+            icon: const Icon(Icons.swap_vert_rounded),
+            onPressed: () => setState(() => _whiteAtBottom = !_whiteAtBottom),
+          ),
+          const Spacer(),
+          Tooltip(
+            message: 'Next key move',
+            child: FilledButton.icon(
+              onPressed: nextKey == null ? null : () => _go(nextKey),
+              iconAlignment: IconAlignment.end,
+              icon: const Icon(Icons.fast_forward_rounded, size: 20),
+              label: const Text('Next'),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
             ),
           ),
-        );
-    return Row(
-      children: [
-        IconButton(
-          tooltip: 'Summary',
-          icon: const Icon(Icons.summarize_outlined),
-          onPressed: () => _go(0),
-        ),
-        _JumpButton(
-          tooltip: 'Next mistake',
-          label: MoveLabel.mistake,
-          target: nextMistake,
-          onPressed: _go,
-        ),
-        _JumpButton(
-          tooltip: 'Next blunder',
-          label: MoveLabel.blunder,
-          target: nextBlunder,
-          onPressed: _go,
-        ),
-        step(
-          'Previous move',
-          Icons.chevron_left_rounded,
-          _ply > 1 ? () => _go(_ply - 1) : null,
-        ),
-        step(
-          'Next move',
-          Icons.chevron_right_rounded,
-          atEnd ? null : () => _go(_ply + 1),
-        ),
-        IconButton(
-          tooltip: 'Last move',
-          icon: const Icon(Icons.last_page_rounded),
-          onPressed: atEnd ? null : () => _go(_g.plyCount),
-        ),
-        IconButton(
-          tooltip: 'Flip board',
-          icon: const Icon(Icons.swap_vert_rounded),
-          onPressed: () => setState(() => _whiteAtBottom = !_whiteAtBottom),
-        ),
-      ],
+        ],
+      ),
     );
   }
+}
+
+/// Previous/next move, at the ends of the move strip.
+class _StepButton extends StatelessWidget {
+  const _StepButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    onPressed: onPressed,
+    icon: Icon(icon, size: 28),
+    style: IconButton.styleFrom(
+      backgroundColor: AppColors.raised,
+      foregroundColor: AppColors.text,
+      disabledBackgroundColor: AppColors.card,
+      minimumSize: const Size(40, 40),
+      fixedSize: const Size(40, 40),
+      padding: EdgeInsets.zero,
+    ),
+  );
 }
 
 /// The one entrance/swap motion: fade in while rising a few pixels.
