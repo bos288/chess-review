@@ -20,13 +20,15 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test
+      # The network goes first: pubspec lists assets/nnue/, and analyze
+      # warns (fails) if the folder is missing.
       - uses: actions/cache@v4
         with:
           path: assets/nnue
           key: nnue-${{ hashFiles('tool/fetch_nnue.dart') }}
       - run: dart run tool/fetch_nnue.dart
+      - run: flutter analyze
+      - run: flutter test
       - run: flutter build apk --debug
 
   ios:
