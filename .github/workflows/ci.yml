@@ -32,6 +32,9 @@ jobs:
       - run: flutter build apk --debug
 
   ios:
+    # Only on request (Actions -> CI -> Run workflow, or `gh workflow run
+    # ci.yml`): a beta build is made after big changes, not every push.
+    if: github.event_name == 'workflow_dispatch'
     # No signing until the Apple Developer account exists (see CLAUDE.md).
     runs-on: macos-latest
     steps:
