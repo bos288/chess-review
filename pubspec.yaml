@@ -77,7 +77,7 @@ flutter:
     - assets/nnue/
     # Book positions, built by `dart run tool/build_openings.dart`.
     - assets/openings/
-    # Move sounds, made by `python tool/make_sounds.py`.
+    # Move sounds: Enigmahack's "sfx" set from Lichess (AGPL-3.0+).
     - assets/sounds/
 
   # To add assets to your application, add an assets section, like this:

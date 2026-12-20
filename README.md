@@ -36,6 +36,10 @@ This app includes:
 - Opening names and book positions from
   [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)
   (CC0), converted by `tool/build_openings.dart`
+- Move and capture sounds from the "sfx" set by
+  [Enigmahack](https://github.com/Enigmahack), taken from
+  [Lichess](https://github.com/lichess-org/lila/tree/master/public/sound/sfx)
+  (AGPL-3.0-or-later; see `assets/sounds/README.md`)
 
 Move classification is adapted from
 [WintrChess](https://github.com/WintrCat/wintrchess) by WintrCat (GPL-3.0).
