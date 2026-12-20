@@ -40,7 +40,7 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.username),
+        title: const Text('Games'),
         actions: [
           IconButton(
             tooltip: 'Older games',
@@ -105,6 +105,9 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
               actions: [const SizedBox.shrink()],
             ),
           ),
+        SliverToBoxAdapter(
+          child: _PlayerHeader(username: widget.username, games: recent.games),
+        ),
         SliverToBoxAdapter(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -296,6 +299,90 @@ class GameTile extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The searched player: picture, title, name, and their current rating in
+/// each time control, read from their latest game of that kind.
+class _PlayerHeader extends StatelessWidget {
+  const _PlayerHeader({required this.username, required this.games});
+
+  final String username;
+
+  /// Newest first.
+  final List<ChessComGame> games;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final ratings = <TimeClass, int>{};
+    String name = username;
+    for (final g in games) {
+      final me = g.playedWhite(username) ? g.white : g.black;
+      ratings.putIfAbsent(g.timeClass, () => me.rating);
+    }
+    if (games.isNotEmpty) {
+      // chess.com's capitalisation of the name.
+      final g = games.first;
+      name = (g.playedWhite(username) ? g.white : g.black).username;
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: Row(
+        children: [
+          ProfileAvatar(username: username, size: 52),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    ProfileTitle(username: username),
+                    Flexible(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.titleMedium,
+                      ),
+                    ),
+                  ],
+                ),
+                if (ratings.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 4,
+                    children: [
+                      for (final c in TimeClass.values)
+                        if (ratings[c] case final r?)
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(text: '${timeClassName(c)} '),
+                                TextSpan(
+                                  text: '$r',
+                                  style: const TextStyle(
+                                    color: AppColors.text,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            style: text.bodySmall?.copyWith(
+                              fontFeatures: tabular,
+                            ),
+                          ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -21,36 +21,52 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(db.close);
     });
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        databaseProvider.overrideWithValue(db),
-        httpClientProvider.overrideWithValue(client),
-        // A live drift stream never settles under the fake clock; the
-        // analysed mark isn't what these tests check.
-        completeAnalysesProvider.overrideWith((_) => Stream.value({'97872578329'})),
-      ],
-      child: const MaterialApp(home: GamesScreen(username: 'Hikaru')),
-    ));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          httpClientProvider.overrideWithValue(client),
+          // A live drift stream never settles under the fake clock; the
+          // analysed mark isn't what these tests check.
+          completeAnalysesProvider.overrideWith(
+            (_) => Stream.value({'97872578329'}),
+          ),
+        ],
+        child: const MaterialApp(home: GamesScreen(username: 'Hikaru')),
+      ),
+    );
     // Real async work (SQLite, mock HTTP) needs runAsync.
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
     await tester.pump();
   }
 
   testWidgets('lists games with opponent, result and opening', (tester) async {
-    await pump(tester, MockClient((r) async {
-      if (r.url.path.endsWith('/archives')) {
-        return http.Response(
+    await pump(
+      tester,
+      MockClient((r) async {
+        if (r.url.path.endsWith('/archives')) {
+          return http.Response(
             '{"archives":["https://api.chess.com/pub/player/hikaru/games/2024/01"]}',
-            200);
-      }
-      return http.Response(month, 200);
-    }));
+            200,
+          );
+        }
+        return http.Response(month, 200);
+      }),
+    );
 
     expect(find.byType(GameTile), findsNWidgets(3));
     expect(find.textContaining('Closed Sicilian Defense'), findsOneWidget);
     expect(find.text('Blitz'), findsOneWidget); // filter chip
+    // The player header: name and current rating from the latest game.
+    expect(find.text('Hikaru'), findsOneWidget);
+    expect(find.text('Blitz 3238', findRichText: true), findsOneWidget);
     await tester.pump(); // the analysed-ids stream delivers after a frame
-    expect(find.byIcon(Icons.insights_rounded), findsOneWidget); // analysed mark
+    expect(
+      find.byIcon(Icons.insights_rounded),
+      findsOneWidget,
+    ); // analysed mark
   });
 
   testWidgets('unknown user message', (tester) async {
