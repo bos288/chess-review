@@ -62,6 +62,7 @@ Future<void> pumpReview(
   bool userIsWhite = true,
   void Function({required bool capture})? onMoveSound,
   double width = 1080,
+  bool flipped = false,
 }) async {
   tester.view.physicalSize = Size(width, 2400);
   tester.view.devicePixelRatio = 2.625;
@@ -78,6 +79,7 @@ Future<void> pumpReview(
           review: reviewGame(positions, evals, OpeningBook.empty),
           userIsWhite: userIsWhite,
           onMoveSound: onMoveSound,
+          flipped: flipped,
         ),
       ),
     ),
@@ -127,22 +129,24 @@ void main() {
     expect(find.text('1... e5 is the best move'), findsOneWidget);
   });
 
-  testWidgets(
-    'next blunder finds the user\'s blunder and the coach explains it',
-    (tester) async {
-      await pumpReview(tester, userIsWhite: false);
-      await startReview(tester);
-      expect(
-        tester.widget<Chessboard>(find.byType(Chessboard)).orientation,
-        Side.black,
-      );
-      await tester.tap(find.byTooltip('Next blunder'));
-      await tester.pumpAndSettle();
-      expect(find.text('3... Nf6 is a blunder'), findsOneWidget);
-      expect(find.text('This allows Qxf7#.'), findsOneWidget);
-      expect(button(tester, 'Next blunder').onPressed, isNull);
-    },
-  );
+  testWidgets('the coach explains the user\'s blunder', (tester) async {
+    await pumpReview(tester, userIsWhite: false);
+    await startReview(tester);
+    expect(
+      tester.widget<Chessboard>(find.byType(Chessboard)).orientation,
+      Side.black,
+    );
+    await tester.ensureVisible(
+      find.descendant(of: find.byType(MoveStrip), matching: find.text('Nf6')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(of: find.byType(MoveStrip), matching: find.text('Nf6')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('3... Nf6 is a blunder'), findsOneWidget);
+    expect(find.text('This allows Qxf7#.'), findsOneWidget);
+  });
 
   testWidgets('the move strip and the graph jump to a move', (tester) async {
     await pumpReview(tester);
@@ -160,7 +164,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1. e4 is the best move'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Summary'));
+    await tester.tap(find.text('Summary'));
     await tester.pumpAndSettle();
     expect(find.text('Accuracy'), findsOneWidget);
   });
@@ -175,14 +179,12 @@ void main() {
     expect(find.text('4. Qxf7# is the best move'), findsOneWidget);
   });
 
-  testWidgets('flipping the board flips the eval bar', (tester) async {
-    await pumpReview(tester);
+  testWidgets('a flipped review shows the board from the other side', (
+    tester,
+  ) async {
+    await pumpReview(tester, flipped: true);
     await startReview(tester);
-    EvalBar bar() => tester.widget(find.byType(EvalBar));
-    expect(bar().whiteAtBottom, isTrue);
-    await tester.tap(find.byTooltip('Flip board'));
-    await tester.pumpAndSettle();
-    expect(bar().whiteAtBottom, isFalse);
+    expect(tester.widget<EvalBar>(find.byType(EvalBar)).whiteAtBottom, isFalse);
     expect(
       tester.widget<Chessboard>(find.byType(Chessboard)).orientation,
       Side.black,
@@ -233,7 +235,13 @@ void main() {
       onMoveSound: ({required bool capture}) => played.add(capture),
     );
     await startReview(tester); // 1. e4
-    await tester.tap(find.byTooltip('Last move')); // 4. Qxf7#
+    await tester.ensureVisible(
+      find.descendant(of: find.byType(MoveStrip), matching: find.text('Qxf7#')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(of: find.byType(MoveStrip), matching: find.text('Qxf7#')),
+    );
     await tester.pumpAndSettle();
     expect(played, [false, true]);
   });

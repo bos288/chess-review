@@ -39,7 +39,11 @@ class ReviewView extends StatefulWidget {
     required this.userIsWhite,
     this.onMoveSound,
     this.profiles = const {},
+    this.flipped = false,
   });
+
+  /// Shows the board from the other side than [userIsWhite]'s.
+  final bool flipped;
 
   /// Players' pictures and titles by lowercase username, as they load.
   final Map<String, PlayerProfile> profiles;
@@ -57,8 +61,7 @@ class ReviewView extends StatefulWidget {
   /// Null while the opening book loads.
   final GameReview? review;
 
-  /// The searched user's side: the board starts from it, and the "next
-  /// mistake" buttons look at its moves.
+  /// The searched user's side: the board is shown from it.
   final bool userIsWhite;
 
   @override
@@ -69,7 +72,7 @@ class _ReviewViewState extends State<ReviewView> {
   /// The position shown: 0 is the start (the summary page), `i` the
   /// position after move `i - 1`.
   int _ply = 0;
-  late bool _whiteAtBottom = widget.userIsWhite;
+  bool get _whiteAtBottom => widget.userIsWhite != widget.flipped;
   late final ChessboardController _board = ChessboardController(
     game: _boardData(math.max(_ply, 0)),
   );
@@ -145,46 +148,6 @@ class _ReviewViewState extends State<ReviewView> {
     }
     setState(() => _ply = next);
     _board.updatePosition(_boardData(next));
-  }
-
-  /// The position after the user's next mistake (or blunder) after the one
-  /// shown, if any.
-  /// Moves "Next" stops at: the ones worth a look, for either player.
-  static const keyLabels = {
-    MoveLabel.brilliant,
-    MoveLabel.great,
-    MoveLabel.best,
-    MoveLabel.mistake,
-    MoveLabel.miss,
-    MoveLabel.blunder,
-  };
-
-  /// The ply of the next key move after the current one, or null.
-  int? _nextKey() {
-    final moves = widget.review?.moves;
-    if (moves == null) return null;
-    for (var m = _ply; m < moves.length; m++) {
-      if (keyLabels.contains(moves[m]?.label)) return m + 1;
-    }
-    return null;
-  }
-
-  int? _nextError({required bool blundersOnly}) {
-    final moves = widget.review?.moves;
-    if (moves == null) return null;
-    for (var m = _ply; m < moves.length; m++) {
-      final r = moves[m];
-      if (r == null || r.white != widget.userIsWhite) continue;
-      final hit = blundersOnly
-          ? r.label == MoveLabel.blunder
-          : const {
-              MoveLabel.mistake,
-              MoveLabel.miss,
-              MoveLabel.blunder,
-            }.contains(r.label);
-      if (hit) return m + 1;
-    }
-    return null;
   }
 
   double? _whiteWin(int ply) {
@@ -521,67 +484,60 @@ class _ReviewViewState extends State<ReviewView> {
     }
   }
 
+  /// Moves "Next" stops at: the ones worth a look, for either player.
+  static const keyLabels = {
+    MoveLabel.brilliant,
+    MoveLabel.great,
+    MoveLabel.best,
+    MoveLabel.mistake,
+    MoveLabel.miss,
+    MoveLabel.blunder,
+  };
+
+  /// The ply of the next key move after the current one, or null.
+  int? _nextKey() {
+    final moves = widget.review?.moves;
+    if (moves == null) return null;
+    for (var m = _ply; m < moves.length; m++) {
+      if (keyLabels.contains(moves[m]?.label)) return m + 1;
+    }
+    return null;
+  }
+
   Widget _controls() {
-    final nextMistake = _nextError(blundersOnly: false);
-    final nextBlunder = _nextError(blundersOnly: true);
-    final atEnd = _ply >= _g.plyCount;
     final nextKey = _nextKey();
-    // Compact icons leave room for "Next" on a 360 dp phone.
-    return IconButtonTheme(
-      data: IconButtonThemeData(
-        style: IconButton.styleFrom(visualDensity: VisualDensity.compact),
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Summary',
-            icon: const Icon(Icons.summarize_outlined),
-            onPressed: () => _go(0),
+    final playing = _player != null;
+    return Row(
+      children: [
+        FilledButton.tonalIcon(
+          onPressed: () => _go(0),
+          icon: const Icon(Icons.insights_rounded, size: 20),
+          label: const Text('Summary'),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 48),
+            backgroundColor: AppColors.raised,
+            foregroundColor: AppColors.text,
           ),
-          _JumpButton(
-            tooltip: 'Next mistake',
-            label: MoveLabel.mistake,
-            target: nextMistake,
-            onPressed: _go,
-          ),
-          _JumpButton(
-            tooltip: 'Next blunder',
-            label: MoveLabel.blunder,
-            target: nextBlunder,
-            onPressed: _go,
-          ),
-          IconButton(
-            tooltip: 'Last move',
-            icon: const Icon(Icons.last_page_rounded),
-            onPressed: atEnd ? null : () => _go(_g.plyCount),
-          ),
-          IconButton(
-            tooltip: 'Flip board',
-            icon: const Icon(Icons.swap_vert_rounded),
-            onPressed: () => setState(() => _whiteAtBottom = !_whiteAtBottom),
-          ),
-          const Spacer(),
-          Tooltip(
-            message: _player != null ? 'Stop' : 'Next key move',
-            child: FilledButton.icon(
-              onPressed: _player != null
-                  ? _stop
-                  : nextKey == null
-                  ? null
-                  : () => _playTo(nextKey),
-              iconAlignment: IconAlignment.end,
-              icon: Icon(
-                _player != null
-                    ? Icons.pause_rounded
-                    : Icons.fast_forward_rounded,
-                size: 20,
-              ),
-              label: Text(_player != null ? 'Stop' : 'Next'),
-              style: FilledButton.styleFrom(minimumSize: const Size(96, 48)),
+        ),
+        const Spacer(),
+        Tooltip(
+          message: playing ? 'Stop' : 'Next key move',
+          child: FilledButton.icon(
+            onPressed: playing
+                ? _stop
+                : nextKey == null
+                ? null
+                : () => _playTo(nextKey),
+            iconAlignment: IconAlignment.end,
+            icon: Icon(
+              playing ? Icons.pause_rounded : Icons.fast_forward_rounded,
+              size: 20,
             ),
+            label: Text(playing ? 'Stop' : 'Next'),
+            style: FilledButton.styleFrom(minimumSize: const Size(96, 48)),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -644,31 +600,6 @@ class _BottomBar extends StatelessWidget {
         ),
       ),
     ),
-  );
-}
-
-class _JumpButton extends StatelessWidget {
-  const _JumpButton({
-    required this.tooltip,
-    required this.label,
-    required this.target,
-    required this.onPressed,
-  });
-
-  final String tooltip;
-  final MoveLabel label;
-  final int? target;
-  final ValueChanged<int> onPressed;
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: tooltip,
-    icon: AnimatedOpacity(
-      duration: AppDurations.press,
-      opacity: target == null ? 0.3 : 1,
-      child: LabelBadge(label, size: 24),
-    ),
-    onPressed: target == null ? null : () => onPressed(target!),
   );
 }
 

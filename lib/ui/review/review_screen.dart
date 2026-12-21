@@ -47,6 +47,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   /// backgrounding pauses it and coming back resumes it.
   bool _wanted = false;
 
+  /// The board turned to the other side (options menu).
+  bool _flipped = false;
+
   @override
   void initState() {
     super.initState();
@@ -153,6 +156,21 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   .read(analysisStoreProvider)
                   .setStarred(game.id, !row.starred),
             ),
+          PopupMenuButton<void>(
+            tooltip: 'Options',
+            icon: const Icon(Icons.more_vert_rounded),
+            position: PopupMenuPosition.under,
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                onTap: () => setState(() => _flipped = !_flipped),
+                child: const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.swap_vert_rounded),
+                  title: Text('Flip board'),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
       body: Column(
@@ -190,6 +208,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               evals: evals,
               review: review,
               userIsWhite: asWhite,
+              flipped: _flipped,
               profiles: {
                 for (final p in [game.white, game.black])
                   p.username.toLowerCase(): ?ref
