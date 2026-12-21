@@ -6,6 +6,7 @@
 /// selected position.
 library;
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:chessground/chessground.dart';
@@ -75,8 +76,15 @@ class _ReviewViewState extends State<ReviewView> {
 
   GamePositions get _g => widget.positions;
 
+  /// Plays the moves one by one up to the next key move ("Next").
+  Timer? _player;
+
+  /// Time per move while "Next" plays: quick, but each move still lands.
+  static const playStep = Duration(milliseconds: 280);
+
   @override
   void dispose() {
+    _player?.cancel();
     _board.dispose();
     super.dispose();
   }
@@ -100,7 +108,34 @@ class _ReviewViewState extends State<ReviewView> {
     );
   }
 
+  /// Goes to [ply] at once; stops "Next" if it is playing.
   void _go(int ply) {
+    _stop();
+    _show(ply);
+  }
+
+  void _stop() {
+    if (_player == null) return;
+    _player!.cancel();
+    _player = null;
+    if (mounted) setState(() {});
+  }
+
+  /// Plays move after move, like tapping "next move" quickly, until the
+  /// position after [target] is shown.
+  void _playTo(int target) {
+    _stop();
+    _show(_ply + 1);
+    if (_ply >= target) return;
+    setState(() {
+      _player = Timer.periodic(playStep, (_) {
+        _show(_ply + 1);
+        if (_ply >= target) _stop();
+      });
+    });
+  }
+
+  void _show(int ply) {
     final next = ply.clamp(0, _g.plyCount);
     if (next == _ply) return;
     if (next > 0) {
@@ -510,13 +545,22 @@ class _ReviewViewState extends State<ReviewView> {
           ),
           const Spacer(),
           Tooltip(
-            message: 'Next key move',
+            message: _player != null ? 'Stop' : 'Next key move',
             child: FilledButton.icon(
-              onPressed: nextKey == null ? null : () => _go(nextKey),
+              onPressed: _player != null
+                  ? _stop
+                  : nextKey == null
+                  ? null
+                  : () => _playTo(nextKey),
               iconAlignment: IconAlignment.end,
-              icon: const Icon(Icons.fast_forward_rounded, size: 20),
-              label: const Text('Next'),
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+              icon: Icon(
+                _player != null
+                    ? Icons.pause_rounded
+                    : Icons.fast_forward_rounded,
+                size: 20,
+              ),
+              label: Text(_player != null ? 'Stop' : 'Next'),
+              style: FilledButton.styleFrom(minimumSize: const Size(96, 48)),
             ),
           ),
         ],

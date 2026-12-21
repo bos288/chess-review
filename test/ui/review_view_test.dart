@@ -262,10 +262,20 @@ void main() {
         if (key.contains(review.moves[m]?.label)) m + 1,
     ];
     expect(expected, isNotEmpty);
+    // Each tap plays every move up to the next key move, one at a time.
+    var at = current();
     for (final ply in expected) {
       await tester.tap(find.byTooltip('Next key move'));
+      await tester.pump();
+      final seen = [current()];
+      while (current() < ply) {
+        await tester.pump(const Duration(milliseconds: 280));
+        seen.add(current());
+      }
+      expect(seen, [for (var p = at + 1; p <= ply; p++) p]);
       await tester.pumpAndSettle();
-      expect(current(), ply);
+      expect(current(), ply); // stopped there
+      at = ply;
     }
     final next = tester.widget<FilledButton>(
       find.ancestor(
@@ -282,5 +292,19 @@ void main() {
     expect(tester.takeException(), isNull); // no overflow
     expect(find.byTooltip('Previous move'), findsOneWidget);
     expect(find.text('Next'), findsOneWidget);
+  });
+
+  testWidgets('Stop halts the playback', (tester) async {
+    await pumpReview(tester);
+    await startReview(tester);
+    int current() => tester.widget<MoveStrip>(find.byType(MoveStrip)).current;
+    await tester.tap(find.byTooltip('Next key move'));
+    await tester.pump();
+    if (find.byTooltip('Stop').evaluate().isEmpty) return; // key move was next
+    final at = current();
+    await tester.tap(find.byTooltip('Stop'));
+    await tester.pump(const Duration(seconds: 2));
+    expect(current(), at);
+    expect(find.byTooltip('Next key move'), findsOneWidget);
   });
 }
