@@ -57,7 +57,7 @@ void main() {
     test('excellent ≤ 0.02', () => expect(after(25), MoveLabel.excellent));
     test('good ≤ 0.05', () => expect(after(0), MoveLabel.good));
     test('inaccuracy ≤ 0.10', () => expect(after(-30), MoveLabel.inaccuracy));
-    test('mistake ≤ 0.20', () => expect(after(-100), MoveLabel.mistake));
+    test('mistake ≤ 0.28', () => expect(after(-100), MoveLabel.mistake));
     test('a big drop that loses no material is a mistake, not a blunder', () {
       expect(after(-300), MoveLabel.mistake);
     });
@@ -71,11 +71,11 @@ void main() {
     final before = [ev(0, cp: 30), ev(1, cp: 30), ev(2, cp: 30, best: 'g1f3')];
 
     test('hanging a piece (seen along the engine line)', () {
-      expect(label(hang, [...before, ev(3, cp: -300, pv: 'b7a6 g1f3')], 2),
+      expect(label(hang, [...before, ev(3, cp: -500, pv: 'b7a6 g1f3')], 2),
           MoveLabel.blunder);
     });
     test('hanging a piece (no line: exchange on the square)', () {
-      expect(label(hang, [...before, ev(3, cp: -300)], 2), MoveLabel.blunder);
+      expect(label(hang, [...before, ev(3, cp: -500)], 2), MoveLabel.blunder);
     });
     test('allowing a forced mate', () {
       expect(
@@ -196,7 +196,7 @@ void main() {
           GamePositions.fromPgn('1. e4 e5 2. Ba6 *'),
           {
             2: ev(2, cp: 30, best: 'g1f3'),
-            3: ev(3, cp: -300, best: 'b7a6', pv: 'b7a6 g1f3'),
+            3: ev(3, cp: -500, best: 'b7a6', pv: 'b7a6 g1f3'),
           },
           bookPlies: 0);
       final l = c.classify(2)!;

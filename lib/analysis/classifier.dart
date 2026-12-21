@@ -87,7 +87,7 @@ class MoveClassifier {
     if (label == MoveLabel.best && _isGreat(ply, winBefore)) {
       label = MoveLabel.great;
     }
-    if (loss <= brilliantMaxLoss &&
+    if (loss <= tuning.excellentLoss &&
         (label == MoveLabel.best ||
             label == MoveLabel.great ||
             label == MoveLabel.excellent) &&
@@ -142,10 +142,10 @@ class MoveClassifier {
       return MoveLabel.inaccuracy;
     }
     if (loss <= tuning.bestLoss) return MoveLabel.best;
-    if (loss <= excellentMaxLoss) return MoveLabel.excellent;
-    if (loss <= goodMaxLoss) return MoveLabel.good;
-    if (loss <= inaccuracyMaxLoss) return MoveLabel.inaccuracy;
-    if (loss <= mistakeMaxLoss) return MoveLabel.mistake;
+    if (loss <= tuning.excellentLoss) return MoveLabel.excellent;
+    if (loss <= tuning.goodLoss) return MoveLabel.good;
+    if (loss <= tuning.inaccuracyLoss) return MoveLabel.inaccuracy;
+    if (loss <= tuning.mistakeLoss) return MoveLabel.mistake;
     return MoveLabel.blunder;
   }
 
@@ -204,7 +204,7 @@ class MoveClassifier {
   /// exchange, played while the game was still open.
   bool _isBrilliant(int ply, double winBefore, double winAfter) {
     if (winBefore >= tuning.brilliantWinBefore ||
-        winAfter < brilliantMinWinAfter) {
+        winAfter < tuning.brilliantWinAfter) {
       return false;
     }
     final pos = position(ply);
@@ -480,7 +480,7 @@ class MoveClassifier {
     final end =
         materialBalance(pos.board, mover) +
         (pos.turn == mover ? pending : -pending);
-    return start - end >= blunderMinMaterialLoss;
+    return start - end >= tuning.blunderMaterial;
   }
 
   Chess position(int ply) =>

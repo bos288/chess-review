@@ -41,10 +41,10 @@ A Flutter app for Android and iOS that analyses **finished** chess.com games **o
 - The application ID `com.example.chess_review` is a placeholder. Change it before the first store upload.
 
 ### Move classification
-- Classify moves by the **drop in win probability** ("expected points"), not centipawn loss. Use chess.com's published approximate thresholds: best 0, excellent ≤0.02, good 0.02–0.05, inaccuracy 0.05–0.10, mistake 0.10–0.20, blunder ≥0.20. For labels, the win-probability curve steepens with the mover's rating (calibrated on the reference games: chess.com is stricter between strong players). Accuracy and the eval graph keep Lichess's fixed curve.
+- Classify moves by the **drop in win probability** ("expected points"), not centipawn loss. Use chess.com's published approximate thresholds: best 0, excellent ≤0.02, good 0.02–0.05, inaccuracy 0.05–0.10, mistake 0.10–0.20, blunder ≥0.20, except that the blunder line is 0.28 (decided 2026-12-21: the user wants blunder, great and brilliant almost never wrong; 0.28 makes our blunders right 92% of the time on the reference games, against 83%, for a third fewer found). For labels, the win-probability curve steepens with the mover's rating (calibrated on the reference games: chess.com is stricter between strong players). Accuracy and the eval graph keep Lichess's fixed curve.
 - Use the full chess.com label set: brilliant, great, best, excellent, good, book, inaccuracy, mistake, missed win, blunder.
 - **A blunder must also lose material or allow a forced mate.** This is chess.com's published rule.
-- **Great:** the played move is best, and the second-best move (from pass 2) loses at least 0.10 win probability (calibrated; 0.15 found only a sixth of chess.com's greats). Moves out of check can be great.
+- **Great:** the played move is best, and the second-best move (from pass 2) loses at least 0.20 win probability (precision over recall, same decision: right 65% of the time against 56% at 0.10). Moves out of check can be great.
 - **Brilliant:** the played move is best or excellent, it leaves material that the opponent can profitably capture (checked with exchange analysis on the affected squares), the player's win probability before the move was below about 0.90, and after the move it's at least about 0.50.
 - Base the classifier on **WintrChess's** GPL-3.0 classification logic (github.com/WintrCat/wintrchess). Confirm its licence and attribute it. Keep all thresholds as named constants.
 - The rules as built, and where they differ from WintrChess, are listed at the top of `lib/analysis/classifier.dart`. Every number is in `lib/analysis/thresholds.dart`. **Miss** is our own rule, since WintrChess has none: the opponent's last move lost at least 0.10, and the reply gives at least 0.10 back without ending worse than before the opponent's mistake.
@@ -71,6 +71,7 @@ A Flutter app for Android and iOS that analyses **finished** chess.com games **o
 ### Calibration and testing
 - Keep a small reference set (5–10 of the user's games, with chess.com's Game Review labels and accuracies entered by hand) in the repo, plus an automated test that compares our output with it. **Never scrape chess.com.**
 - Matching chess.com's *brilliant* exactly isn't realistic (even the best free tools catch only about half). Prioritise how close blunder, mistake, inaccuracy and accuracy results are.
+- **The ceiling (measured 2026-12-21):** exact agreement is about 63%. Re-fitting every threshold (`FIT=1 flutter test test/calibration/fit_tuning_test.dart`, with two-fold cross-validation) gained nothing out of sample, and the same Stockfish at 8× the nodes (`test/calibration/record_deep_output_test.dart`) changes 15% of its own labels and agreed with chess.com no better. Differences are engine noise, not rules: improve by fixing concrete misjudged moves, not by retuning.
 
 ## Development environment
 - The developer works on **Windows** and is new to Flutter. Day-to-day work happens in the Android emulator.

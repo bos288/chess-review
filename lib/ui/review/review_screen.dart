@@ -13,6 +13,7 @@ import '../../analysis/game_review.dart';
 import '../../chesscom/models.dart';
 import '../../data/database.dart';
 import '../../data/repositories/analysis_store.dart';
+import '../../engine/engine_config.dart';
 import '../../engine/engine_factory.dart';
 import '../../providers.dart';
 import '../format.dart';
@@ -176,6 +177,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       body: Column(
         children: [
           _StatusBar(runner: _runner, row: row),
+          if (fastEngine) const _TestEngineNote(),
           if (stale)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
@@ -314,4 +316,23 @@ class _StatusBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Emulator builds (FAST_ENGINE) search a fiftieth of the real budget, so
+/// their labels are rough: said plainly, so they aren't judged as real.
+class _TestEngineNote extends StatelessWidget {
+  const _TestEngineNote();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    color: AppColors.raised,
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+    child: Text(
+      'Test engine: labels are rough on the emulator',
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.labelSmall
+          ?.copyWith(color: AppColors.textSecondary),
+    ),
+  );
 }

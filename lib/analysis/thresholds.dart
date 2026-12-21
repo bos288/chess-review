@@ -36,7 +36,11 @@ const secondPassMaxWin = 0.95;
 //
 // The engine's own choice is "best". Any other move is graded by how much
 // win probability it gives away compared with the best move:
-//   excellent ≤ 0.02 < good ≤ 0.05 < inaccuracy ≤ 0.10 < mistake ≤ 0.20 < blunder
+//   excellent ≤ 0.02 < good ≤ 0.05 < inaccuracy ≤ 0.10 < mistake ≤ 0.28 < blunder
+// chess.com publishes 0.20 as the blunder line; 0.28 makes our blunders
+// right 92% of the time on the reference games (83% at 0.20), at the cost
+// of calling a third of chess.com's blunders mistakes. A wrong "blunder"
+// hurts more than a missed one.
 
 /// A different move losing at most this much is also "best": chess.com's
 /// engine, at its own depth, often ranks such near-equal moves first.
@@ -45,7 +49,7 @@ const bestMaxLoss = 0.0;
 const excellentMaxLoss = 0.02;
 const goodMaxLoss = 0.05;
 const inaccuracyMaxLoss = 0.10;
-const mistakeMaxLoss = 0.20;
+const mistakeMaxLoss = 0.28;
 
 /// When the mover keeps a forced mate, moves are graded by how many moves
 /// longer the mate becomes instead (WintrChess's mate rules): up to this many
@@ -68,9 +72,11 @@ const blunderMinMaterialLoss = 1;
 // ---- Great: the only good move ----
 
 /// The best move is "great" when the best alternative to it (pass 2) loses at
-/// least this much (WintrChess's value; 0.15 found only a sixth of
-/// chess.com's).
-const greatMinGap = 0.10;
+/// least this much. WintrChess uses 0.10; on the reference games that shows
+/// great right 56% of the time, 0.20 right 65% (finding 29% of chess.com's
+/// instead of 47%). The second-best move is the least stable number an
+/// engine gives, so no gap makes great fully reliable.
+const greatMinGap = 0.20;
 
 /// Whether a move that answers a check can be great. chess.com does call
 /// only-moves out of check great.
@@ -122,7 +128,25 @@ class ReviewTuning {
     this.accuracyHarmonicWeight = gameAccuracyHarmonicWeight,
     this.brilliantWinBefore = brilliantMaxWinBefore,
     this.bestLoss = bestMaxLoss,
+    this.excellentLoss = excellentMaxLoss,
+    this.goodLoss = goodMaxLoss,
+    this.inaccuracyLoss = inaccuracyMaxLoss,
+    this.mistakeLoss = mistakeMaxLoss,
+    this.blunderMaterial = blunderMinMaterialLoss,
+    this.brilliantWinAfter = brilliantMinWinAfter,
   });
+
+  /// Upper bounds of each label's loss band (see the table above).
+  final double excellentLoss;
+  final double goodLoss;
+  final double inaccuracyLoss;
+  final double mistakeLoss;
+
+  /// Pawns a blunder must lose (or allow mate); otherwise it's a mistake.
+  final int blunderMaterial;
+
+  /// Brilliant: the mover's win probability after the move is at least this.
+  final double brilliantWinAfter;
 
   /// A move losing at most this much counts as best, like the engine's own.
   final double bestLoss;
