@@ -6,6 +6,8 @@
 /// checks elsewhere), which is the usual, deliberately cheap approximation.
 library;
 
+import 'dart:math' as math;
+
 import 'package:dartchess/dartchess.dart';
 
 /// Material values in pawns. The king is "priceless" so that capturing into
@@ -82,6 +84,31 @@ int materialBalance(Board board, Side side) {
             board.piecesOf(side.opposite, r).squares.length);
   }
   return total;
+}
+
+/// The pieces of [side] that are gone from [board], by role (pawn,
+/// knight, bishop, rook, queen), counted from the starting set. A promoted
+/// piece beyond the starting count stands for a pawn that wasn't captured.
+Map<Role, int> missingPieces(Board board, Side side) {
+  const start = {
+    Role.pawn: 8,
+    Role.knight: 2,
+    Role.bishop: 2,
+    Role.rook: 2,
+    Role.queen: 1,
+  };
+  var promoted = 0;
+  final missing = <Role, int>{};
+  for (final MapEntry(key: role, value: n) in start.entries) {
+    final have = board.piecesOf(side, role).size;
+    if (role != Role.pawn && have > n) promoted += have - n;
+    missing[role] = math.max(0, n - have);
+  }
+  missing[Role.pawn] = math.max(
+    0,
+    start[Role.pawn]! - board.piecesOf(side, Role.pawn).size - promoted,
+  );
+  return missing;
 }
 
 /// Squares of [side]'s knights, bishops, rooks and queens that the opponent

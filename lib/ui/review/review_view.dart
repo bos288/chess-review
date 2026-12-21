@@ -314,6 +314,7 @@ class _ReviewViewState extends State<ReviewView> {
     final fen = _g.fens[_ply];
     final whiteToMove = GamePositions.whiteToMove(fen);
     final whiteLead = _materialLead(fen);
+    final (whiteMissing, blackMissing) = _missing(fen);
 
     return LayoutBuilder(
       builder: (context, c) {
@@ -340,6 +341,8 @@ class _ReviewViewState extends State<ReviewView> {
               profile: _profile(top),
               white: !_whiteAtBottom,
               lead: _whiteAtBottom ? -whiteLead : whiteLead,
+              // A player's captures are the other side's missing pieces.
+              captured: _whiteAtBottom ? whiteMissing : blackMissing,
             ),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -411,6 +414,7 @@ class _ReviewViewState extends State<ReviewView> {
               profile: _profile(bottom),
               white: _whiteAtBottom,
               lead: _whiteAtBottom ? whiteLead : -whiteLead,
+              captured: _whiteAtBottom ? blackMissing : whiteMissing,
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
@@ -493,6 +497,19 @@ class _ReviewViewState extends State<ReviewView> {
     final number = int.tryParse(fen.split(' ').last) ?? 1;
     return '$number${GamePositions.whiteToMove(fen) ? '.' : '...'} '
         '${_g.sans[move]}';
+  }
+
+  /// White's and Black's pieces gone from the board at [fen].
+  (Map<Role, int>, Map<Role, int>) _missing(String fen) {
+    try {
+      final board = Setup.parseFen(fen).board;
+      return (
+        missingPieces(board, Side.white),
+        missingPieces(board, Side.black),
+      );
+    } on FenException {
+      return (const {}, const {});
+    }
   }
 
   /// White's material lead in pawns at [fen].
@@ -661,7 +678,11 @@ class _PlayerStrip extends StatelessWidget {
     required this.profile,
     required this.white,
     required this.lead,
+    required this.captured,
   });
+
+  /// The opponent's pieces this player has taken, by role.
+  final Map<Role, int> captured;
 
   final Player player;
   final PlayerProfile? profile;
@@ -689,7 +710,10 @@ class _PlayerStrip extends StatelessWidget {
               TitleBadge(title),
               const SizedBox(width: 6),
             ],
-            Flexible(
+            // The name keeps its width (very long ones are cut); the
+            // captured pieces get the rest.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 150),
               child: Text(
                 player.username,
                 maxLines: 1,
@@ -710,12 +734,96 @@ class _PlayerStrip extends StatelessWidget {
                 fontFeatures: tabular,
               ),
             ),
-            const Spacer(),
-            if (lead > 0)
+            const SizedBox(width: 8),
+            // Many captures shrink rather than cut the name short.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: _Captured(captured: captured, ofWhite: !white),
+              ),
+            ),
+            if (lead > 0) ...[
+              const SizedBox(width: 4),
               Text(
                 '+$lead',
-                style: text.bodySmall?.copyWith(fontFeatures: tabular),
+                style: text.bodySmall?.copyWith(
+                  color: AppColors.textSecondary,
+                  fontFeatures: tabular,
+                ),
               ),
+            ],
+            const Spacer(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Captured pieces, small and overlapping, grouped by kind: pawns, then
+/// knights, bishops, rooks and queens.
+class _Captured extends StatelessWidget {
+  const _Captured({required this.captured, required this.ofWhite});
+
+  final Map<Role, int> captured;
+
+  /// Whether the captured pieces are White's.
+  final bool ofWhite;
+
+  static const _size = 18.0;
+  static const _overlap = 7.0; // each further piece of a kind
+  static const _groupGap = 2.0;
+
+  static const _order = [
+    Role.pawn,
+    Role.knight,
+    Role.bishop,
+    Role.rook,
+    Role.queen,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = [
+      for (final role in _order)
+        if ((captured[role] ?? 0) > 0) (role, captured[role]!),
+    ];
+    if (groups.isEmpty) return const SizedBox.shrink();
+    return Semantics(
+      label:
+          'Captured: ${[for (final (r, n) in groups) '$n ${r.name}'].join(', ')}',
+      child: ExcludeSemantics(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (i, (role, n)) in groups.indexed) ...[
+              if (i > 0) const SizedBox(width: _groupGap),
+              SizedBox(
+                width: _size + (n - 1) * _overlap,
+                height: _size,
+                child: Stack(
+                  children: [
+                    for (var k = 0; k < n; k++)
+                      Positioned(
+                        left: k * _overlap,
+                        child: Image(
+                          image:
+                              PieceSet.cburnettAssets[PieceKind.values
+                                  .firstWhere(
+                                    (p) =>
+                                        p.role == role &&
+                                        p.side ==
+                                            (ofWhite ? Side.white : Side.black),
+                                  )]!,
+                          width: _size,
+                          height: _size,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),
