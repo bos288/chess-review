@@ -234,11 +234,24 @@ class MoveClassifier {
     if (!after.isCheck && unsafeAfter.length < unsafeBefore.length) {
       return false;
     }
-    // Pieces left hanging before the opponent's last move were sacrificed
-    // earlier; don't count them again.
-    final unsafeEarlier = ply > 0
-        ? unsafePieces(position(ply - 1).board, mover).toSet()
-        : const <Square>{};
+    // Pieces the opponent could already have taken on their last move were
+    // sacrificed earlier; don't count them again. A piece that was attacked
+    // but couldn't be taken then (say, the opponent was in check) is only
+    // offered now.
+    final Set<Square> unsafeEarlier;
+    if (ply > 0) {
+      final earlier = position(ply - 1);
+      final couldTake = earlier.legalMoves.values.fold(
+        SquareSet.empty,
+        (all, dests) => all.union(dests),
+      );
+      unsafeEarlier = {
+        for (final sq in unsafePieces(earlier.board, mover))
+          if (couldTake.has(sq)) sq,
+      };
+    } else {
+      unsafeEarlier = const {};
+    }
     bool fresh(Square sq) {
       // The moved piece: a sacrifice only if it was safe where it stood
       // (otherwise it's fleeing or a desperado).
