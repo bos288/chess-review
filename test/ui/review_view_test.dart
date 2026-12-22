@@ -105,6 +105,42 @@ void main() {
     expect(find.byType(Chessboard), findsNothing);
   });
 
+  testWidgets('the summary and the board push each other, edge to edge', (
+    tester,
+  ) async {
+    await pumpReview(tester);
+    Rect page(bool second) =>
+        tester.getRect(find.byKey(ValueKey(second)).first);
+
+    for (final button in ['Start review', 'Summary']) {
+      await tester.tap(find.text(button));
+      await tester.pump();
+      for (var i = 0; i < 15; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+        expect(page(true).left, moreOrLessEquals(page(false).right));
+      }
+      await tester.pumpAndSettle();
+    }
+    expect(page(false).left, 0);
+    expect(find.byType(Chessboard), findsNothing);
+  });
+
+  testWidgets('the graph is out of reach of the arrow buttons', (
+    tester,
+  ) async {
+    await pumpReview(tester);
+    await startReview(tester);
+    final board = tester.getRect(find.byType(Chessboard));
+    expect(
+      tester.getRect(find.byType(EvalGraph)).bottom,
+      lessThanOrEqualTo(board.top),
+    );
+    expect(
+      tester.getRect(find.byTooltip('Next move')).top,
+      greaterThanOrEqualTo(board.bottom),
+    );
+  });
+
   testWidgets('steps through moves with the buttons and by swiping', (
     tester,
   ) async {
@@ -205,8 +241,10 @@ void main() {
     await tester.drag(strip, const Offset(90, 0));
     await tester.pumpAndSettle();
     expect(current(), inInclusiveRange(4, 6));
-    expect(offCentre(tester.widget<MoveStrip>(strip).sans[current() - 1]),
-        lessThan(20));
+    expect(
+      offCentre(tester.widget<MoveStrip>(strip).sans[current() - 1]),
+      lessThan(20),
+    );
 
     // A fling runs on to the first move.
     await tester.fling(strip, const Offset(300, 0), 3000);

@@ -11,6 +11,7 @@ import '../../analysis/game_analyzer.dart';
 import '../../analysis/game_positions.dart';
 import '../../analysis/game_review.dart';
 import '../../chesscom/models.dart';
+import '../../chesscom/pasted_game.dart';
 import '../../data/database.dart';
 import '../../data/repositories/analysis_store.dart';
 import '../../engine/engine_config.dart';
@@ -86,6 +87,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   /// stale one is shown as it is, with an offer to re-analyse.
   Future<void> _decide() async {
     final store = ref.read(analysisStoreProvider);
+    final game = widget.game;
+    await store.adoptPasted(
+      game,
+      pastedId(game.white.username, game.black.username, _positions),
+    );
     final row = await store.get(widget.game.id);
     if (row != null) await store.touch(widget.game.id);
     // An unfinished analysis made with older settings is restarted by the
@@ -148,13 +154,18 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       appBar: AppBar(
         title: Row(
           children: [
-            ProfileAvatar(username: opp.username, white: !asWhite),
+            ProfileAvatar(
+              username: opp.username,
+              white: !asWhite,
+              lookUp: game.chessComPlayers,
+            ),
             const SizedBox(width: 12),
-            ProfileTitle(username: opp.username),
+            if (game.chessComPlayers) ProfileTitle(username: opp.username),
             Flexible(
               child: Text(opp.username, overflow: TextOverflow.ellipsis),
             ),
-            ProfileFlag(username: opp.username, size: 16),
+            if (game.chessComPlayers)
+              ProfileFlag(username: opp.username, size: 16),
           ],
         ),
         actions: [
@@ -232,7 +243,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               userIsWhite: asWhite,
               flipped: _flipped,
               profiles: {
-                for (final p in [game.white, game.black])
+                for (final p in [
+                  if (game.chessComPlayers) ...[game.white, game.black],
+                ])
                   p.username.toLowerCase(): ?ref
                       .watch(profileProvider(p.username.toLowerCase()))
                       .value,

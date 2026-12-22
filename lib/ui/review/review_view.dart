@@ -1,8 +1,8 @@
 /// The review, arranged like chess.com's Game Review in our own colours.
 /// Position 0 is the summary page (graph, accuracy, label counts, "Start
-/// review"); every later position is the board view: players and board
-/// with the eval bar, the graph, the move strip, the selected move's
-/// details, and the controls. Pure: it takes the data and holds only the
+/// review"); every later position is the board view: the graph, the
+/// selected move's details, players and board with the eval bar, the move
+/// strip, and the controls. Pure: it takes the data and holds only the
 /// selected position.
 library;
 
@@ -22,6 +22,7 @@ import '../../chesscom/models.dart';
 import '../../data/database.dart';
 import '../theme/app_theme.dart';
 import '../widgets/fade_rise.dart';
+import '../widgets/page_swap.dart';
 import 'coach_bubble.dart';
 import 'eval_bar.dart';
 import 'eval_graph.dart';
@@ -84,6 +85,18 @@ class _ReviewViewState extends State<ReviewView> {
 
   /// Time per move while "Next" plays: quick, but each move still lands.
   static const playStep = Duration(milliseconds: 280);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Decoded while the summary shows, so the board opens with its pieces.
+    unawaited(
+      ChessgroundImages.instance.loadAll(
+        PieceSet.cburnettAssets,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -206,35 +219,24 @@ class _ReviewViewState extends State<ReviewView> {
     return Column(
       children: [
         Expanded(
-          child: AnimatedSwitcher(
-            duration: AppDurations.enter,
-            switchInCurve: appCurve,
-            switchOutCurve: appCurve,
-            transitionBuilder: _fadeRise,
-            child: summary
-                ? KeyedSubtree(
-                    key: const ValueKey('summary'),
-                    child: _summaryPage(context),
-                  )
-                : KeyedSubtree(
-                    key: const ValueKey('board'),
-                    child: _boardPage(context),
-                  ),
+          child: PageSwap(
+            second: !summary,
+            child: summary ? _summaryPage(context) : _boardPage(context),
           ),
         ),
         _BottomBar(
-          child: AnimatedSwitcher(
-            duration: AppDurations.swap,
-            switchInCurve: appCurve,
-            switchOutCurve: appCurve,
-            child: summary
-                ? FilledButton.icon(
-                    key: const ValueKey('start'),
-                    onPressed: _g.plyCount > 0 ? () => _go(1) : null,
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('Start review'),
-                  )
-                : KeyedSubtree(key: const ValueKey('nav'), child: _controls()),
+          // In step with the page above.
+          child: PageSwap(
+            second: !summary,
+            child: Center(
+              child: summary
+                  ? FilledButton.icon(
+                      onPressed: _g.plyCount > 0 ? () => _go(1) : null,
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: const Text('Start review'),
+                    )
+                  : _controls(),
+            ),
           ),
         ),
       ],
@@ -271,20 +273,11 @@ class _ReviewViewState extends State<ReviewView> {
           ),
         ),
         const SizedBox(height: 16),
-        if (hasData)
-          SummaryCard(
-            review: review,
-            openingName: review.opening?.name ?? widget.game.openingName,
-          )
-        else
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Text(
-              'The summary fills in as the analysis runs',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
+        // Until the first moves are analysed, the rows show without counts.
+        SummaryCard(
+          review: hasData ? review : null,
+          openingName: review?.opening?.name ?? widget.game.openingName,
+        ),
       ],
     );
   }
@@ -301,9 +294,9 @@ class _ReviewViewState extends State<ReviewView> {
     return LayoutBuilder(
       builder: (context, c) {
         const barWidth = 20.0;
-        // Everything but the board has a fixed height: coach, two player
-        // strips, graph, move strip.
-        const fixed = coachHeight + 2 * 44 + 44 + 44;
+        // Everything but the board has a fixed height: graph, coach, two
+        // player strips, move strip.
+        const fixed = 44 + coachHeight + 2 * 44 + 44;
         final boardSize = math
             .min(c.maxWidth - barWidth, c.maxHeight - fixed)
             .clamp(160.0, double.infinity)
@@ -313,6 +306,12 @@ class _ReviewViewState extends State<ReviewView> {
 
         return Column(
           children: [
+            // Far from the arrows: a tap meant for "next move" that landed on
+            // the graph would jump to the end of the game.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+              child: _graph(height: 40),
+            ),
             CoachBubble(
               moveName: move < 0 ? null : _moveName(move),
               label: moveReview?.label,
@@ -397,10 +396,6 @@ class _ReviewViewState extends State<ReviewView> {
               white: _whiteAtBottom,
               lead: _whiteAtBottom ? whiteLead : -whiteLead,
               captured: _whiteAtBottom ? blackMissing : whiteMissing,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-              child: _graph(height: 40),
             ),
             Row(
               children: [
@@ -589,15 +584,6 @@ class _StepButton extends StatelessWidget {
   );
 }
 
-/// The one entrance/swap motion: fade in while rising a few pixels.
-Widget _fadeRise(Widget child, Animation<double> a) => FadeTransition(
-  opacity: a,
-  child: SlideTransition(
-    position: Tween(begin: const Offset(0, 0.015), end: Offset.zero).animate(a),
-    child: child,
-  ),
-);
-
 class _BottomBar extends StatelessWidget {
   const _BottomBar({required this.child});
 
@@ -733,6 +719,45 @@ class _Captured extends StatelessWidget {
     Role.queen,
   ];
 
+  /// One piece. Black ones get a thin light outline on the dark theme, where
+  /// they would disappear into the page.
+  Widget _piece(BuildContext context, Role role) {
+    final asset =
+        PieceSet.cburnettAssets[PieceKind.values.firstWhere(
+          (p) =>
+              p.role == role && p.side == (ofWhite ? Side.white : Side.black),
+        )]!;
+    final piece = Image(image: asset, width: _size, height: _size);
+    if (ofWhite || context.colors.brightness == Brightness.light) return piece;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        for (final offset in _outline)
+          Transform.translate(
+            offset: offset,
+            child: Image(
+              image: asset,
+              width: _size,
+              height: _size,
+              color: context.colors.textSecondary,
+            ),
+          ),
+        piece,
+      ],
+    );
+  }
+
+  static const _outline = [
+    Offset(-0.8, 0),
+    Offset(0.8, 0),
+    Offset(0, -0.8),
+    Offset(0, 0.8),
+    Offset(-0.6, -0.6),
+    Offset(0.6, -0.6),
+    Offset(-0.6, 0.6),
+    Offset(0.6, 0.6),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final groups = [
@@ -757,18 +782,7 @@ class _Captured extends StatelessWidget {
                     for (var k = 0; k < n; k++)
                       Positioned(
                         left: k * _overlap,
-                        child: Image(
-                          image:
-                              PieceSet.cburnettAssets[PieceKind.values
-                                  .firstWhere(
-                                    (p) =>
-                                        p.role == role &&
-                                        p.side ==
-                                            (ofWhite ? Side.white : Side.black),
-                                  )]!,
-                          width: _size,
-                          height: _size,
-                        ),
+                        child: _piece(context, role),
                       ),
                   ],
                 ),

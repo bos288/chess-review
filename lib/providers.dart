@@ -79,6 +79,13 @@ final completeAnalysesProvider = StreamProvider<Set<String>>(
   (ref) => ref.watch(analysisStoreProvider).watchCompleteIds(),
 );
 
+
+/// Games analysed from a pasted PGN, with whose side each is seen from.
+final pastedGamesProvider =
+    StreamProvider.autoDispose<List<(ChessComGame, String)>>(
+      (ref) => ref.watch(analysisStoreProvider).watchPasted(),
+    );
+
 final analysisRowProvider = StreamProvider.autoDispose
     .family<AnalysisRow?, String>(
       (ref, gameId) => ref.watch(analysisStoreProvider).watch(gameId),

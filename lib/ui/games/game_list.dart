@@ -12,6 +12,7 @@ import '../format.dart';
 import '../theme/app_theme.dart';
 import '../widgets/fade_rise.dart';
 import '../widgets/profile_avatar.dart';
+import '../widgets/skeleton.dart';
 
 /// A sliver of [games] (newest first) under day headings.
 class GameSliver extends StatelessWidget {
@@ -100,6 +101,64 @@ class _DayHeading extends StatelessWidget {
   }
 }
 
+/// A day of [GameSliver] while the games load: a heading, then empty boards
+/// with lines of text beside them.
+class GameListSkeleton extends StatelessWidget {
+  const GameListSkeleton({super.key, this.rows = 6});
+
+  final int rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Bone.text(text.titleSmall, width: 72),
+              Bone.text(text.bodySmall, width: 32),
+            ],
+          ),
+        ),
+        for (var i = 0; i < rows; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                const Bone(
+                  width: _FinalPosition._size,
+                  height: _FinalPosition._size,
+                  radius: 6,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Uneven, like names and openings.
+                      Bone.text(text.titleMedium, width: 120.0 + i % 3 * 18),
+                      const SizedBox(height: 4),
+                      Bone.text(text.bodySmall, width: 170.0 - i % 2 * 30),
+                      Bone.text(text.bodySmall, width: 110.0 + i % 3 * 12),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const SizedBox(
+                  width: 28,
+                  child: Center(child: Bone(width: 16, height: 22)),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class GameTile extends StatelessWidget {
   const GameTile({
     super.key,
@@ -125,7 +184,7 @@ class GameTile extends StatelessWidget {
     };
     final details = [
       asWhite ? 'White' : 'Black',
-      formatTimeControl(game.timeControl),
+      if (game.timeControl.isNotEmpty) formatTimeControl(game.timeControl),
       ?endReason(game),
     ].join(' · ');
 
@@ -151,9 +210,11 @@ class GameTile extends StatelessWidget {
                         username: opp.username,
                         white: !asWhite,
                         size: 20,
+                        lookUp: game.chessComPlayers,
                       ),
                       const SizedBox(width: 8),
-                      ProfileTitle(username: opp.username),
+                      if (game.chessComPlayers)
+                        ProfileTitle(username: opp.username),
                       Flexible(
                         child: Text(
                           opp.username,
@@ -162,12 +223,17 @@ class GameTile extends StatelessWidget {
                           style: text.titleMedium,
                         ),
                       ),
-                      ProfileFlag(username: opp.username),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${opp.rating}',
-                        style: text.bodySmall?.copyWith(fontFeatures: tabular),
-                      ),
+                      if (game.chessComPlayers)
+                        ProfileFlag(username: opp.username),
+                      if (opp.rating > 0) ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          '${opp.rating}',
+                          style: text.bodySmall?.copyWith(
+                            fontFeatures: tabular,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 4),

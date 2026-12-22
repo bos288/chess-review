@@ -15,6 +15,7 @@ TimeClass _timeClass(String? s) => switch (s) {
 enum Outcome { win, loss, draw }
 
 const _drawResults = {
+  'draw', // a pasted PGN that doesn't say how
   'agreed',
   'repetition',
   'stalemate',
@@ -122,6 +123,10 @@ class ChessComGame {
   /// games separately, so daily games get a prefix; live games keep the
   /// bare number, which analyses saved before the prefix existed use.
   String get id => url.contains('/daily/') ? 'daily-$number' : number;
+
+  /// False if the players' names aren't chess.com accounts (a pasted game
+  /// from elsewhere), so nobody else's picture is shown for them.
+  bool get chessComPlayers => raw['other_site'] != true;
 
   bool get isStandardChess => rules == 'chess' && pgn.isNotEmpty;
 

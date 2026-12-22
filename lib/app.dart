@@ -8,6 +8,7 @@ import 'providers.dart';
 import 'ui/debug/engine_debug_screen.dart';
 import 'ui/games/games_screen.dart';
 import 'ui/games/older_games.dart';
+import 'ui/games/paste_game_screen.dart';
 import 'ui/home/home_screen.dart';
 import 'ui/search/search_screen.dart';
 import 'ui/review/review_screen.dart';
@@ -34,6 +35,11 @@ GoRouter _buildRouter(String initialLocation) => GoRouter(
       path: '/games/:username/months',
       builder: (_, state) =>
           MonthsScreen(username: state.pathParameters['username']!),
+    ),
+    GoRoute(
+      path: '/games/:username/paste',
+      builder: (_, state) =>
+          PasteGameScreen(username: state.pathParameters['username']!),
     ),
     GoRoute(
       path: '/games/:username/:year/:month',

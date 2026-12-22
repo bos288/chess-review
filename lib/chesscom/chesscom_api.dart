@@ -115,7 +115,9 @@ class ChessComApi {
       switch (res.statusCode) {
         case 200:
           return utf8.decode(res.bodyBytes);
-        case 404:
+        // chess.com also answers 404 when its own server fails on a page of
+        // a player who does exist.
+        case 404 when !res.body.contains('internal error'):
           throw UserNotFound(user);
         case 429 when attempt < maxRetries:
           await Future<void>.delayed(retryDelay * (1 << attempt));

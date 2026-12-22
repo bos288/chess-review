@@ -94,6 +94,36 @@ void main() {
     expect(requested, [archives, dec]);
   });
 
+  test('a month chess.com fails to send is skipped, not "no such player"',
+      () async {
+    // As seen for GothamChess in December 2026.
+    http.Response broken() => http.Response(
+        '{"code":0,"message":"An internal error has occurred."}', 404);
+    routes[archives] =
+        () => http.Response(archiveList(['2026/11', '2026/12']), 200);
+    routes[dec] = broken;
+    routes[nov] = () => http.Response(monthBody(5), 200);
+
+    final r = await repo.recentGames('abc');
+    expect(r.games, hasLength(5));
+    expect(r.offline, isFalse);
+    expect(r.missing, const ArchiveMonth(2026, 12));
+
+    final searches = await repo
+        .findGame('abc', parseGameLink('https://www.chess.com/game/live/3')!)
+        .toList();
+    expect(searches.last.found?.number, '3');
+    final none = await repo
+        .findGame('abc', parseGameLink('https://www.chess.com/game/live/77')!)
+        .toList();
+    expect(none.last.found, isNull);
+    expect(none.last.skipped, [const ArchiveMonth(2026, 12)]);
+
+    routes[nov] = broken;
+    await db.delete(db.archives).go();
+    await expectLater(repo.recentGames('abc'), throwsA(isA<ChessComError>()));
+  });
+
   test('offline: falls back to cached games', () async {
     routes[archives] =
         () => http.Response(archiveList(['2026/11', '2026/12']), 200);

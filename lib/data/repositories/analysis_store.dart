@@ -75,6 +75,53 @@ class AnalysisStore {
           .watch()
           .map((rows) => {for (final r in rows) r.gameId});
 
+  /// Games analysed from a pasted PGN, newest first, each with the player
+  /// whose side it is seen from.
+  Stream<List<(ChessComGame, String)>> watchPasted() =>
+      (_db.select(_db.analyses)
+            // Quotes inside the PGN are escaped, so only the key matches.
+            ..where((a) => a.gameJson.like('%"pasted":true%'))
+            ..orderBy([(a) => OrderingTerm.desc(a.createdAt)]))
+          .watch()
+          .map((rows) => [
+                for (final r in rows)
+                  (
+                    ChessComGame.fromJson(
+                      jsonDecode(r.gameJson) as Map<String, dynamic>,
+                    ),
+                    r.username,
+                  ),
+              ]);
+
+  /// Hands the analysis made from a pasted PGN ([pastedId]) over to the same
+  /// [game] now that chess.com has published it. The game's own analysis is
+  /// kept instead, unless only the pasted one is finished.
+  Future<void> adoptPasted(ChessComGame game, String pastedId) =>
+      _db.transaction(() async {
+        final pasted = await get(pastedId);
+        if (pasted == null || game.id == pastedId) return;
+        final own = await get(game.id);
+        if (own != null) {
+          if (own.complete || !pasted.complete) return;
+          await (_db.delete(_db.positionEvals)
+                ..where((p) => p.gameId.equals(game.id)))
+              .go();
+          await (_db.delete(_db.analyses)
+                ..where((a) => a.gameId.equals(game.id)))
+              .go();
+        }
+        await (_db.update(_db.positionEvals)
+              ..where((p) => p.gameId.equals(pastedId)))
+            .write(PositionEvalsCompanion(gameId: Value(game.id)));
+        await (_db.update(_db.analyses)
+              ..where((a) => a.gameId.equals(pastedId)))
+            .write(AnalysesCompanion(
+          gameId: Value(game.id),
+          gameJson: Value(jsonEncode(game.raw)),
+          starred: Value(pasted.starred || (own?.starred ?? false)),
+        ));
+      });
+
   /// Starts (or restarts) an analysis of [game] with [settings]. Any earlier
   /// analysis of the same game and its positions are replaced, but a star
   /// is kept.

@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/settings_store.dart';
@@ -15,6 +16,7 @@ import '../../providers.dart';
 import '../format.dart';
 import '../theme/app_theme.dart';
 import '../widgets/section_card.dart';
+import '../widgets/skeleton.dart';
 
 final _usageProvider = FutureProvider.autoDispose<StorageUsage>(
   (ref) => ref.watch(storageManagerProvider).usage(),
@@ -42,7 +44,20 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: settings == null
-          ? const Center(child: CircularProgressIndicator())
+          ? Skeleton(
+              label: 'Loading settings',
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                children: [
+                  for (final height in [80.0, 220.0, 72.0, 160.0]) ...[
+                    Bone.text(displayStyle(16), width: 96),
+                    const SizedBox(height: 8),
+                    Bone(height: height, radius: 12),
+                    const SizedBox(height: 24),
+                  ],
+                ],
+              ),
+            )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               children: [
@@ -198,6 +213,12 @@ class SettingsScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
+                    ),
+                    ListTile(
+                      title: const Text('Engine test'),
+                      subtitle: const Text('Check that Stockfish runs here'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push('/debug/engine'),
                     ),
                   ],
                 ),

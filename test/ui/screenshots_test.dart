@@ -6,6 +6,7 @@
 /// Flag emoji are missing from the pictures: the test engine has no emoji font.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -21,6 +22,7 @@ import 'package:chess_review/data/storage_manager.dart';
 import 'package:chess_review/providers.dart';
 import 'package:chess_review/ui/games/games_screen.dart';
 import 'package:chess_review/ui/games/older_games.dart';
+import 'package:chess_review/ui/games/paste_game_screen.dart';
 import 'package:chess_review/ui/home/home_screen.dart';
 import 'package:chess_review/ui/review/review_view.dart';
 import 'package:chess_review/ui/search/search_screen.dart';
@@ -137,7 +139,11 @@ void main() {
     Widget Function() screen, {
     Future<void> Function(WidgetTester)? then,
     required Size size,
+    bool loading = false,
   }) {
+    // Never completes: the screen stays as it is while loading.
+    Future<T> or<T>(T value) =>
+        loading ? Completer<T>().future : Future.value(value);
     testWidgets(name, skip: !on, (tester) async {
       tester.view.physicalSize = size * 2;
       tester.view.devicePixelRatio = 2;
@@ -150,12 +156,12 @@ void main() {
           child: ProviderScope(
             overrides: [
               settingsProvider.overrideWith(
-                (_) async => const AppSettings(myUsername: _me),
+                (_) => or(const AppSettings(myUsername: _me)),
               ),
               recentGamesProvider.overrideWith(
-                (_, _) async => RecentGames(games: games, offline: false),
+                (_, _) => or(RecentGames(games: games, offline: false)),
               ),
-              monthGamesProvider.overrideWith((_, _) async => games),
+              monthGamesProvider.overrideWith((_, _) => or(games)),
               completeAnalysesProvider.overrideWith(
                 (_) => Stream.value({'0', '2', '3'}),
               ),
@@ -163,11 +169,14 @@ void main() {
                 (_) async => ['tempo_thief', 'Marta_Lind'],
               ),
               archiveMonthsProvider.overrideWith(
-                (_, _) async => [
+                (_, _) => or([
                   for (var m = 12; m > 0; m--) ArchiveMonth(2026, m),
                   for (final m in [12, 11, 9, 8, 5, 3]) ArchiveMonth(2025, m),
                   const ArchiveMonth(2024, 11),
-                ],
+                ]),
+              ),
+              pastedGamesProvider.overrideWith(
+                (_) => Stream.value([(games[1], _me)]),
               ),
               storageManagerProvider.overrideWithValue(_Storage()),
               engineSpeedProvider.overrideWith((_) async => 850000),
@@ -210,12 +219,24 @@ void main() {
     Widget Function() screen, {
     Future<void> Function(WidgetTester)? then,
     Size size = const Size(393, 852),
+    bool loading = false,
   }) {
-    shotIn(AppColors.dark, name, screen, then: then, size: size);
-    shotIn(AppColors.light, '${name}_light', screen, then: then, size: size);
+    for (final (colors, suffix) in [
+      (AppColors.dark, ''),
+      (AppColors.light, '_light'),
+    ]) {
+      shotIn(
+        colors,
+        '$name$suffix',
+        screen,
+        then: then,
+        size: size,
+        loading: loading,
+      );
+    }
   }
 
-  Widget review() {
+  Widget review({bool analysed = true}) {
     final ref = ReferenceGame.all().firstWhere((r) => r.name == 'game05');
     final positions = GamePositions.fromPgn(ref.pgn);
     final evals = ref.loadEvals()!;
@@ -224,8 +245,13 @@ void main() {
       body: ReviewView(
         game: games.first,
         positions: positions,
-        evals: {for (final PositionEval e in evals) e.ply: e},
-        review: reviewGame(positions, evals, OpeningBook.empty),
+        evals: {
+          if (analysed)
+            for (final PositionEval e in evals) e.ply: e,
+        },
+        review: analysed
+            ? reviewGame(positions, evals, OpeningBook.empty)
+            : null,
         userIsWhite: true,
       ),
     );
@@ -243,7 +269,19 @@ void main() {
     () => const GamesScreen(username: _me),
     then: (t) => t.drag(find.byType(CustomScrollView), const Offset(0, -700)),
   );
+  shot(
+    'menu',
+    () => const GamesScreen(username: _me),
+    then: (t) => t.tap(find.byTooltip('Menu')),
+  );
+  shot(
+    'menu_small',
+    () => const GamesScreen(username: _me),
+    then: (t) => t.tap(find.byTooltip('Menu')),
+    size: const Size(340, 480),
+  );
   shot('search', () => const SearchScreen());
+  shot('paste', () => const PasteGameScreen(username: _me));
   shot('months', () => const MonthsScreen(username: _me));
   shot(
     'month',
@@ -252,6 +290,23 @@ void main() {
   shot('settings', () => const SettingsScreen());
   shot('about', () => const AboutScreen());
   shot('summary', review);
+  shot('loading_summary', () => review(analysed: false));
+  shot(
+    'loading_profile',
+    () => const GamesScreen(username: _me),
+    loading: true,
+  );
+  shot(
+    'loading_months',
+    () => const MonthsScreen(username: _me),
+    loading: true,
+  );
+  shot(
+    'loading_month',
+    () => const MonthGamesScreen(username: _me, month: ArchiveMonth(2026, 11)),
+    loading: true,
+  );
+  shot('loading_settings', () => const SettingsScreen(), loading: true);
   shot(
     'board',
     review,
@@ -259,6 +314,18 @@ void main() {
       await t.tap(find.text('Start review'));
       await settle(t);
       for (var i = 0; i < 12; i++) {
+        await t.tap(find.byTooltip('Next move'));
+        await t.pump(const Duration(milliseconds: 300));
+      }
+    },
+  );
+  shot(
+    'board_captures',
+    review,
+    then: (t) async {
+      await t.tap(find.text('Start review'));
+      await settle(t);
+      for (var i = 0; i < 44; i++) {
         await t.tap(find.byTooltip('Next move'));
         await t.pump(const Duration(milliseconds: 300));
       }

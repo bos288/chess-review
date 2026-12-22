@@ -11,6 +11,7 @@ import '../../chesscom/models.dart';
 import '../format.dart';
 import '../theme/app_theme.dart';
 import '../widgets/section_card.dart';
+import '../widgets/skeleton.dart';
 
 class RatingPanel extends StatelessWidget {
   const RatingPanel({
@@ -163,6 +164,76 @@ class RatingPanel extends StatelessWidget {
                             fontFeatures: tabular,
                           ),
                         ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// [RatingPanel] while the games load.
+class RatingPanelSkeleton extends StatelessWidget {
+  const RatingPanelSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                for (var i = 0; i < 3; i++)
+                  Expanded(
+                    // The tabs' padding and selection line.
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 12, 4, 12),
+                      child: Column(
+                        children: [
+                          Bone.text(text.labelMedium, width: 36),
+                          const SizedBox(height: 4),
+                          Bone.text(displayStyle(18), width: 48),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const Divider(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Bone.text(text.bodySmall, width: 150),
+                  Bone.text(text.titleSmall, width: 28),
+                ],
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Bone(height: 72, radius: 8),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Column(
+                children: [
+                  const Bone(height: 6, radius: 3),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      for (var i = 0; i < 3; i++)
+                        Bone.text(text.bodySmall, width: 44),
                     ],
                   ),
                 ],

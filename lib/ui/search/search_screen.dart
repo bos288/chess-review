@@ -64,6 +64,11 @@ class _Missing extends _Lookup {
   const _Missing();
 }
 
+/// chess.com couldn't be asked: the player may well exist.
+class _Failed extends _Lookup {
+  const _Failed();
+}
+
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _query = TextEditingController();
   Timer? _debounce;
@@ -95,7 +100,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       } on UserNotFound {
         result = const _Missing();
       } catch (_) {
-        result = const _Missing();
+        result = const _Failed();
       }
       if (mounted && _looked == name) setState(() => _lookup = result);
     });
@@ -175,6 +180,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               _Missing() => ListTile(
                 leading: const Icon(Icons.person_off_outlined),
                 title: Text('No player called $_looked'),
+              ),
+              _Failed() => ListTile(
+                leading: const Icon(Icons.cloud_off_rounded),
+                title: Text("Couldn't look up $_looked"),
+                subtitle: const Text('Tap to try again'),
+                onTap: () => _changed(_looked),
               ),
             },
           ],

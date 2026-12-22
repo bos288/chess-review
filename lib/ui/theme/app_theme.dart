@@ -184,14 +184,21 @@ Color legibleOn(Color colour, Color background) {
   return c;
 }
 
-/// The one easing curve, cubic-bezier(0.22, 1, 0.36, 1).
+/// The easing curve for everything but whole pages, cubic-bezier(0.22, 1, 0.36, 1).
 const appCurve = Curves.easeOutQuint;
+
+/// For a whole page crossing the screen: [appCurve] would jump half the way
+/// in the first few frames.
+const pageCurve = Curves.easeInOutCubic;
 
 abstract final class AppDurations {
   static const press = Duration(milliseconds: 150);
   static const swap = Duration(milliseconds: 220);
   static const enter = Duration(milliseconds: 400);
   static const stagger = Duration(milliseconds: 45);
+
+  /// One dimming of loading placeholders.
+  static const breath = Duration(milliseconds: 900);
 }
 
 const _slateLight = Color(0xFFDDE3EA);

@@ -5,13 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app.dart';
 import '../../chesscom/chesscom_api.dart';
 import '../../chesscom/models.dart';
 import '../../data/repositories/archive_repository.dart';
 import '../../providers.dart';
 import '../widgets/profile_avatar.dart';
+import '../widgets/skeleton.dart';
 import 'game_list.dart';
 import 'older_games.dart';
+import 'profile_menu.dart';
 import 'rating_panel.dart';
 
 class GamesScreen extends ConsumerStatefulWidget {
@@ -30,19 +33,19 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
   /// Rows that have played their entrance (only the first screenful does).
   final _entered = <int>{};
 
-  Future<void> _menu(_MenuItem item) async {
+  Future<void> _menu(ProfileMenuItem item) async {
     switch (item) {
-      case _MenuItem.months:
+      case ProfileMenuItem.months:
         await context.push('/games/${widget.username}/months');
-      case _MenuItem.link:
+      case ProfileMenuItem.link:
         await _findByLink();
-      case _MenuItem.settings:
+      case ProfileMenuItem.paste:
+        await context.push('${profilePath(widget.username)}/paste');
+      case ProfileMenuItem.settings:
         await context.push('/settings');
-      case _MenuItem.about:
+      case ProfileMenuItem.about:
         await context.push('/about');
-      case _MenuItem.engine:
-        await context.push('/debug/engine');
-      case _MenuItem.changeAccount:
+      case ProfileMenuItem.changeAccount:
         // Analyses and cached games stay; only the starting profile changes.
         await ref.read(settingsStoreProvider).setMyUsername(null);
         ref.invalidate(settingsProvider);
@@ -82,54 +85,41 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
             icon: const Icon(Icons.search_rounded),
             onPressed: () => context.push('/search'),
           ),
-          PopupMenuButton<_MenuItem>(
+          IconButton(
             tooltip: 'Menu',
             icon: const Icon(Icons.more_vert_rounded),
-            position: PopupMenuPosition.under,
-            onSelected: _menu,
-            itemBuilder: (_) => [
-              const PopupMenuItem(
-                value: _MenuItem.months,
-                child: Text('Older games'),
-              ),
-              const PopupMenuItem(
-                value: _MenuItem.link,
-                child: Text('Find a game by link'),
-              ),
-              if (mine) ...[
-                const PopupMenuDivider(),
-                const PopupMenuItem(
-                  value: _MenuItem.settings,
-                  child: Text('Settings'),
-                ),
-                const PopupMenuItem(
-                  value: _MenuItem.about,
-                  child: Text('About'),
-                ),
-                const PopupMenuItem(
-                  value: _MenuItem.engine,
-                  child: Text('Engine test'),
-                ),
-                const PopupMenuItem(
-                  value: _MenuItem.changeAccount,
-                  child: Text('Change account'),
-                ),
-              ],
-            ],
+            onPressed: () async {
+              final item = await showProfileMenu(
+                context,
+                mine: mine ? _displayName(state.value?.games) : null,
+              );
+              if (item != null && mounted) await _menu(item);
+            },
           ),
         ],
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(provider.future),
         child: switch (state) {
-          AsyncData(:final value) => _list(value),
+          AsyncData(:final value) => _list(value, mine: mine),
           AsyncError(:final error) => _message(
             error is UserNotFound
                 ? 'No chess.com player is called "${widget.username}".'
+                : error is ChessComError
+                ? "chess.com couldn't send this player's games. "
+                      'Pull down to try again later.'
                 : "Couldn't reach chess.com. Check your connection and "
                       'pull down to try again.',
           ),
-          _ => const Center(child: CircularProgressIndicator()),
+          _ => const Skeleton(
+            label: 'Loading games',
+            child: SingleChildScrollView(
+              physics: NeverScrollableScrollPhysics(),
+              child: Column(
+                children: [RatingPanelSkeleton(), GameListSkeleton()],
+              ),
+            ),
+          ),
         },
       ),
     );
@@ -159,7 +149,7 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
     ],
   );
 
-  Widget _list(RecentGames recent) {
+  Widget _list(RecentGames recent, {required bool mine}) {
     final analysed = ref.watch(completeAnalysesProvider).value ?? const {};
     final games = _filter == null
         ? recent.games
@@ -176,6 +166,16 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
               actions: [const SizedBox.shrink()],
             ),
           ),
+        if (recent.missing case final month?)
+          SliverToBoxAdapter(
+            child: MaterialBanner(
+              content: Text(
+                "chess.com couldn't send the games from ${monthName(month)}. "
+                'Pull down to try again later.',
+              ),
+              actions: [const SizedBox.shrink()],
+            ),
+          ),
         SliverToBoxAdapter(
           child: RatingPanel(
             username: widget.username,
@@ -187,6 +187,18 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
             }),
           ),
         ),
+        if (mine)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: ListTile(
+                title: const Text('Just finished a game?'),
+                subtitle: const Text("If it isn't here yet, paste its PGN"),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => _menu(ProfileMenuItem.paste),
+              ),
+            ),
+          ),
         if (games.isEmpty)
           SliverToBoxAdapter(
             // Plain text: a ListView here would get unbounded height.
@@ -212,5 +224,3 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
     );
   }
 }
-
-enum _MenuItem { months, link, settings, about, engine, changeAccount }

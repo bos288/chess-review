@@ -16,6 +16,7 @@ import '../../data/repositories/archive_repository.dart';
 import '../../providers.dart';
 import '../format.dart';
 import '../theme/app_theme.dart';
+import '../widgets/skeleton.dart';
 import 'game_list.dart';
 
 const _monthNames = [
@@ -51,7 +52,7 @@ class MonthsScreen extends ConsumerWidget {
               ),
             ),
           ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const _MonthsSkeleton(),
       },
     );
   }
@@ -90,6 +91,39 @@ class MonthsScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Two years of the calendar while the months load.
+class _MonthsSkeleton extends StatelessWidget {
+  const _MonthsSkeleton();
+
+  @override
+  Widget build(BuildContext context) => Skeleton(
+        label: 'Loading months',
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            for (var year = 0; year < 2; year++) ...[
+              Bone.text(displayStyle(28), width: 72),
+              const SizedBox(height: 12),
+              for (var row = 0; row < 3; row++)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      Expanded(child: Bone(height: 52, radius: 10)),
+                      Expanded(child: Bone(height: 52, radius: 10)),
+                      Expanded(child: Bone(height: 52, radius: 10)),
+                      Expanded(child: Bone(height: 52, radius: 10)),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 24),
+            ],
+          ],
+        ),
+      );
 }
 
 class _MonthCell extends StatelessWidget {
@@ -162,10 +196,45 @@ class _MonthGamesScreenState extends ConsumerState<MonthGamesScreen> {
       appBar: AppBar(title: Text(monthName(widget.month))),
       body: switch (state) {
         AsyncData(:final value) => _list(value, analysed),
-        AsyncError() => const Center(
-            child: Text("Couldn't reach chess.com. Check your connection."),
+        AsyncError(:final error) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Text(
+                error is ChessComError
+                    ? "chess.com couldn't send this month's games. "
+                        'Try again later.'
+                    : "Couldn't reach chess.com. Check your connection.",
+                textAlign: TextAlign.center,
+              ),
+            ),
           ),
-        _ => const Center(child: CircularProgressIndicator()),
+        // The filter works on games that are there, so it waits with them.
+        _ => const Skeleton(
+            label: 'Loading games',
+            child: SingleChildScrollView(
+              physics: NeverScrollableScrollPhysics(),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Bone(height: 56, radius: 10),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        Bone(width: 48, height: 40, radius: 10),
+                        Bone(width: 64, height: 40, radius: 10),
+                        Bone(width: 64, height: 40, radius: 10),
+                      ],
+                    ),
+                  ),
+                  GameListSkeleton(),
+                ],
+              ),
+            ),
+          ),
       },
     );
   }
@@ -298,8 +367,14 @@ class _FindGameDialogState extends ConsumerState<_FindGameDialog> {
         if (p.found != null) {
           Navigator.of(context).pop(p.found);
         } else if (p.done) {
-          setState(() => _result =
-              'Not found among ${widget.username}\'s standard chess games.');
+          setState(() => _result = [
+                'Not found among ${widget.username}\'s standard chess games. '
+                    'If it just finished, use "Analyse from PGN" in the menu.',
+                if (p.skipped.isNotEmpty)
+                  "chess.com couldn't send "
+                      '${p.skipped.map(monthName).join(', ')}, '
+                      'so it may be there.',
+              ].join(' '));
         } else {
           setState(() => _progress = p);
         }

@@ -13,21 +13,24 @@ class ProfileAvatar extends ConsumerWidget {
     required this.username,
     this.white = false,
     this.size = 28,
+    this.lookUp = true,
   });
 
   final String username;
   final bool white;
   final double size;
 
+  /// False for a name that isn't a chess.com account: just the initial.
+  final bool lookUp;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) => PlayerAvatar(
     name: username,
     white: white,
     size: size,
-    imageUrl: ref
-        .watch(profileProvider(username.toLowerCase()))
-        .value
-        ?.avatarUrl,
+    imageUrl: lookUp
+        ? ref.watch(profileProvider(username.toLowerCase())).value?.avatarUrl
+        : null,
   );
 }
 

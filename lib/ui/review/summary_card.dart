@@ -10,6 +10,7 @@ import '../../chesscom/models.dart';
 import '../format.dart';
 import '../theme/app_theme.dart';
 import '../widgets/fade_rise.dart';
+import '../widgets/skeleton.dart';
 import 'move_labels.dart';
 
 export 'move_labels.dart' show LabelBadge;
@@ -148,16 +149,19 @@ class SummaryCard extends StatelessWidget {
     required this.openingName,
   });
 
-  final GameReview review;
+  /// Null while nothing is analysed yet: placeholders stand for the counts.
+  final GameReview? review;
   final String? openingName;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
 
-    Widget count(MoveLabel label, int n) => SizedBox(
+    Widget count(MoveLabel label, int? n) => SizedBox(
       width: 56,
-      child: Text(
+      child: n == null
+          ? const Center(child: Bone(width: 20, height: 14))
+          : Text(
         '$n',
         textAlign: TextAlign.center,
         style: text.titleMedium?.copyWith(
@@ -172,7 +176,7 @@ class SummaryCard extends StatelessWidget {
 
     Widget labelRow(MoveLabel label) => Row(
       children: [
-        count(label, review.white.count(label)),
+        count(label, review?.white.count(label)),
         Expanded(
           child: Center(
             // One width for all, so badges and names line up.
@@ -195,7 +199,14 @@ class SummaryCard extends StatelessWidget {
             ),
           ),
         ),
-        count(label, review.black.count(label)),
+        count(label, review?.black.count(label)),
+      ],
+    );
+
+    final rows = Column(
+      children: [
+        for (final label in MoveLabel.values)
+          SizedBox(height: _rowHeight, child: labelRow(label)),
       ],
     );
 
@@ -212,8 +223,10 @@ class SummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
         ],
-        for (final label in MoveLabel.values)
-          SizedBox(height: _rowHeight, child: labelRow(label)),
+        if (review == null)
+          Skeleton(label: 'Waiting for the analysis', child: rows)
+        else
+          rows,
       ],
     );
   }

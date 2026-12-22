@@ -15,18 +15,29 @@ import '../database.dart';
 /// The home screen tops up with the previous month below this many games.
 const recentGamesMinimum = 20;
 
+/// Months [ArchiveRepository.recentGames] asks for at most, counting ones
+/// chess.com fails to send.
+const _monthsTried = 4;
+
 /// How long after a month ends its archive is still re-fetched, because
 /// chess.com publishes games with a delay.
 const monthSettleTime = Duration(hours: 24);
 
 class RecentGames {
-  const RecentGames({required this.games, required this.offline});
+  const RecentGames({
+    required this.games,
+    required this.offline,
+    this.missing,
+  });
 
   /// Standard-chess games, newest first.
   final List<ChessComGame> games;
 
   /// True if chess.com couldn't be reached and only cached games are shown.
   final bool offline;
+
+  /// The newest month chess.com listed but failed to send, if any.
+  final ArchiveMonth? missing;
 }
 
 /// Progress of [ArchiveRepository.findGame].
@@ -37,6 +48,7 @@ class GameSearch {
     this.month,
     this.found,
     this.done = false,
+    this.skipped = const [],
   });
 
   /// Months searched so far, out of [total].
@@ -47,6 +59,9 @@ class GameSearch {
   final ArchiveMonth? month;
   final ChessComGame? found;
   final bool done;
+
+  /// Months chess.com failed to send: the game may be in one of them.
+  final List<ArchiveMonth> skipped;
 }
 
 class ArchiveRepository {
@@ -66,6 +81,7 @@ class ArchiveRepository {
 
   /// The player's most recent games: their newest archive month, plus the
   /// month before if the newest has fewer than [recentGamesMinimum] games.
+  /// A month chess.com itself fails on is passed over for the one before.
   ///
   /// Throws [UserNotFound] for unknown users. Other network errors fall back
   /// to whatever is cached, and rethrow only if nothing is.
@@ -83,13 +99,23 @@ class ArchiveRepository {
     }
     if (months.isEmpty) return const RecentGames(games: [], offline: false);
 
-    final newest = months.last;
     try {
-      final games = [...await monthGames(user, newest)];
-      if (games.length < recentGamesMinimum && months.length > 1) {
-        games.addAll(await monthGames(user, months[months.length - 2]));
+      final games = <ChessComGame>[];
+      ArchiveMonth? missing;
+      ChessComError? error;
+      var loaded = 0;
+      for (final month in months.reversed.take(_monthsTried)) {
+        try {
+          games.addAll(await monthGames(user, month));
+          loaded++;
+        } on ChessComError catch (e) {
+          missing ??= month;
+          error = e;
+        }
+        if (loaded == 2 || games.length >= recentGamesMinimum) break;
       }
-      return RecentGames(games: games, offline: false);
+      if (loaded == 0) throw error!;
+      return RecentGames(games: games, offline: false, missing: missing);
     } on UserNotFound {
       rethrow;
     } catch (_) {
@@ -107,14 +133,22 @@ class ArchiveRepository {
 
   /// Looks for the game behind [link] in the player's archives, newest month
   /// first, one month at a time; finished months already cached cost no
-  /// request. Yields progress, and finally either the game or, if no month
+  /// request. Months chess.com fails to send are skipped. Yields progress, and finally either the game or, if no month
   /// has it, a result with `found == null`. Cancel by cancelling the
   /// subscription: the search stops before the next month.
   Stream<GameSearch> findGame(String username, GameLink link) async* {
     final all = await months(username);
+    final skipped = <ArchiveMonth>[];
     for (var i = 0; i < all.length; i++) {
       yield GameSearch(checked: i, total: all.length, month: all[i]);
-      for (final g in await monthGames(username, all[i])) {
+      final List<ChessComGame> games;
+      try {
+        games = await monthGames(username, all[i]);
+      } on ChessComError {
+        skipped.add(all[i]);
+        continue;
+      }
+      for (final g in games) {
         if (g.number == link.id && g.url.contains('/${link.kind}/')) {
           yield GameSearch(
             checked: i + 1,
@@ -127,7 +161,12 @@ class ArchiveRepository {
         }
       }
     }
-    yield GameSearch(checked: all.length, total: all.length, done: true);
+    yield GameSearch(
+      checked: all.length,
+      total: all.length,
+      done: true,
+      skipped: skipped,
+    );
   }
 
   /// Standard-chess games of one month, newest first.

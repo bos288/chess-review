@@ -35,7 +35,10 @@ This app includes:
   (GPL-3.0)
 - Opening names and book positions from
   [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)
-  (CC0), converted by `tool/build_openings.dart`
+  (CC0); more book positions from [Scid](https://scid.sourceforge.net)'s
+  `scid.eco` by Shane Hudson (GPL) and the
+  [Lichess game database](https://database.lichess.org) (CC0); combined by
+  `tool/build_openings.dart`
 - Move and capture sounds from [Kenney](https://kenney.nl)'s Impact Sounds
   (CC0; see `assets/sounds/README.md`)
 - The [Archivo](https://github.com/Omnibus-Type/Archivo) typeface (SIL Open
