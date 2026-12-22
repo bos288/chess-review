@@ -72,11 +72,12 @@ const blunderMinMaterialLoss = 1;
 // ---- Great: the only good move ----
 
 /// The best move is "great" when the best alternative to it (pass 2) loses at
-/// least this much. WintrChess uses 0.10; on the reference games that shows
-/// great right 56% of the time, 0.20 right 65% (finding 29% of chess.com's
-/// instead of 47%). The second-best move is the least stable number an
-/// engine gives, so no gap makes great fully reliable.
-const greatMinGap = 0.20;
+/// least this much (WintrChess: 0.10). On all 147 reference games, 0.15
+/// without captures is right 73% of the time and finds 34% of chess.com's;
+/// 0.20 with captures was right 67% and found 32%. On the 17 games kept out of
+/// the tuning the two did equally well (72%). The second-best move is the least
+/// stable number an engine gives, so no gap makes great fully reliable.
+const greatMinGap = 0.15;
 
 /// Whether a move that answers a check can be great. chess.com does call
 /// only-moves out of check great.
@@ -89,13 +90,17 @@ const gameAccuracyHarmonicWeight = 0.1;
 
 // ---- Brilliant: a sound sacrifice ----
 
-/// The move must be best or excellent ...
+/// The move must be the engine's own choice and offer the piece that moved,
+/// or the queen. Other pieces left hanging are mostly not what chess.com means
+/// (147 reference games: right 11 times in 34 when any piece counted, 15 in 26
+/// with this; but only 4 in 11 on the 17 games kept out of the tuning). There is no "already winning" limit: most of chess.com's
+/// brilliants are played in winning positions.
+const brilliantOnlyMovedOrQueen = true;
+
+/// The most win probability it may lose (searches differ a little) ...
 const brilliantMaxLoss = excellentMaxLoss;
 
-/// ... played while not already completely winning ...
-const brilliantMaxWinBefore = 0.90;
-
-/// ... and leave the player at least equal.
+/// ... and the player must be at least equal afterwards.
 const brilliantMinWinAfter = 0.50;
 
 // ---- Miss: failing to punish the opponent's mistake ----
@@ -121,12 +126,12 @@ class ReviewTuning {
     this.greatGap = greatMinGap,
     this.greatWindow = (secondPassMinWin, secondPassMaxWin),
     this.greatSkipInCheck = !greatWhenInCheck,
-    this.greatSkipHangingCapture = true,
+    this.greatSkipCaptures = true,
     this.missOpponentLoss = missMinOpponentLoss,
     this.missLoss = missMinLoss,
     this.missBelowStart = missMaxBelowStart,
     this.accuracyHarmonicWeight = gameAccuracyHarmonicWeight,
-    this.brilliantWinBefore = brilliantMaxWinBefore,
+    this.brilliantStrict = brilliantOnlyMovedOrQueen,
     this.bestLoss = bestMaxLoss,
     this.excellentLoss = excellentMaxLoss,
     this.goodLoss = goodMaxLoss,
@@ -134,6 +139,7 @@ class ReviewTuning {
     this.mistakeLoss = mistakeMaxLoss,
     this.blunderMaterial = blunderMinMaterialLoss,
     this.brilliantWinAfter = brilliantMinWinAfter,
+    this.brilliantLoss = brilliantMaxLoss,
   });
 
   /// Upper bounds of each label's loss band (see the table above).
@@ -148,11 +154,15 @@ class ReviewTuning {
   /// Brilliant: the mover's win probability after the move is at least this.
   final double brilliantWinAfter;
 
+  /// Brilliant: the move loses at most this much.
+  final double brilliantLoss;
+
   /// A move losing at most this much counts as best, like the engine's own.
   final double bestLoss;
 
-  /// Brilliant: the mover's win probability before the move is below this.
-  final double brilliantWinBefore;
+  /// Brilliant: only the engine's own move, offering the moved piece or the
+  /// queen. False takes any sacrifice (the game finder).
+  final bool brilliantStrict;
 
   static const standard = ReviewTuning();
 
@@ -169,9 +179,9 @@ class ReviewTuning {
   /// (pass 2 is only run there) ...
   final (double, double) greatWindow;
 
-  /// ... and the move doesn't answer a check / take a hanging piece.
+  /// ... and the move doesn't answer a check / capture anything.
   final bool greatSkipInCheck;
-  final bool greatSkipHangingCapture;
+  final bool greatSkipCaptures;
 
   final double missOpponentLoss;
   final double missLoss;

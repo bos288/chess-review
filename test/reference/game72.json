@@ -1,0 +1,11 @@
+{
+  "note": "chess.com Game Review labels from a review the user saved; 'forced' is stored as best; chess.com's 'skills' and 'tricky' markers as null.",
+  "suggested": true,
+  "timeClass": "rapid",
+  "result": "0-1",
+  "whiteRating": 496,
+  "blackRating": 521,
+  "accuracy": {"white":73.74,"black":76.39},
+  "moves": ["e4","e5","d4","Nc6","Nf3","d5","Nxe5","dxe4","Bf4","Qxd4","Nd2","Nxe5","c3","Qd5","c4","Qd4","Qa4+","c6","Nb3","Qxb2","Bxe5","Qxe5","O-O-O","Qf4+","Nd2","Bg4","Be2","Bxe2","g3","Qg4","Rde1","Nf6","h3","Qg6","Rxe2","O-O-O","Qxa7","Bb4","Nb3","Qh6+","Re3","Bd2+","Nxd2","Rhe8","Rb3","Qxd2+","Kb1","Re7","Rc1","b5","cxb5","Rxa7","Rxc6+","Kb8","Rb6+","Kc7","Rc6+","Kb7","Rc2","Qd1+","Rc1","Qd2","Rb2","Qd3+","Rcc2","Qd1+","Rc1","Qd5","b6","Ka8","b7+","Rxb7","f4","Rxb2+","Kxb2","Qd4+","Kb1","Rb8+","Kc2","Rc8+","Kb1","Rxc1+","Kxc1","Qc4+","Kd2","Qxa2+","Ke3","Qh2","Kd4","Qxh3","Ke5","Qxg3","Kf5","Qh3+","Ke5","Qh5+","Kd6","Qg4","Kc5","Qxf4","Kd4","h5","Kc5","h4","Kc6","h3","Kc5","h2","Kd4","h1=R","Kc5","Rc1+","Kb6","Qd2","Kb5","Qb2+","Ka6","Ra1#"],
+  "labels": ["book","book","book","book","book","inaccuracy","best","best","mistake","best","blunder","great","excellent","best","excellent","excellent","excellent","excellent","excellent","best","excellent","best","excellent","excellent","excellent","excellent","best","best","best","excellent","excellent","excellent","best","best","excellent","excellent","best","excellent","best","good","mistake","blunder","great","inaccuracy","blunder","great","best","best","excellent","blunder","blunder","great","excellent","best","good","good","excellent","best","best","excellent","best","best","excellent","best","good","good","best","excellent","best","excellent","good","best","mistake","best","best","excellent","excellent","best","best","miss","best","miss","best","good","best","excellent","best","excellent","good","good","good","excellent","inaccuracy","miss","best","good","good","good","good","excellent","excellent","good","good","good","good","excellent","best","best","best","excellent","excellent","best","best","excellent","best","best","best","best"]
+}

@@ -142,7 +142,7 @@ void main() {
           'The only good move. The next best, d4, would have dropped your '
           'winning chances from 53% to 32%.');
     });
-    test('taking a hanging piece is never great', () {
+    test('a capture is never great', () {
       expect(
           label('1. e4 e5 2. Ba6 bxa6 *', [
             ev(2, cp: 30),
@@ -161,8 +161,24 @@ void main() {
     test('a sound queen sacrifice', () {
       expect(legallAt(150), MoveLabel.brilliant);
     });
-    test('not when already completely winning', () {
-      expect(legallAt(900), MoveLabel.best);
+    test('also when already winning, as on chess.com', () {
+      expect(legallAt(900), MoveLabel.brilliant);
+    });
+    test('not when it leaves the player worse', () {
+      expect(legallAt(-100), MoveLabel.best);
+    });
+    test('only the engine\'s own choice', () {
+      expect(
+          label(legall,
+              [ev(8, cp: 150, best: 'h2h3'), ev(9, cp: 150)], 8),
+          MoveLabel.best);
+    });
+    test('not when another piece than the moved one or the queen hangs', () {
+      // 3.h3 leaves the bishop on a6 where Black can take it.
+      expect(
+          label('1. e4 e5 2. Ba6 Nf6 3. h3 *',
+              [ev(4, cp: 150, best: 'h2h3'), ev(5, cp: 150)], 4),
+          MoveLabel.best);
     });
     test('says what was sacrificed', () {
       final g = GamePositions.fromPgn(legall);

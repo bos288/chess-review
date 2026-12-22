@@ -1,0 +1,11 @@
+{
+  "note": "chess.com Game Review labels from a review the user saved; 'forced' is stored as best; chess.com's 'skills' and 'tricky' markers as null.",
+  "suggested": true,
+  "timeClass": "blitz",
+  "result": "1-0",
+  "whiteRating": 3113,
+  "blackRating": 3295,
+  "accuracy": {"white":91.5,"black":85.9},
+  "moves": ["d4","Nf6","c4","g6","Nc3","Bg7","e4","d6","f3","O-O","Be3","c5","Nge2","Nc6","Qd2","b6","d5","Ne5","Ng3","h5","Be2","h4","Nf1","a6","a4","Bd7","h3","b5","axb5","axb5","Rxa8","Qxa8","cxb5","Qa1+","Qc1","Ra8","f4","Qxc1+","Bxc1","Ra1","Kd1","Bh6","Kc2","c4","Be3","Nd3","Bxd3","cxd3+","Kxd3","e6","Ng3","Ra8","Nge2","exd5","exd5","Bf5+","Kd2","Ne4+","Nxe4","Bxe4","Nc3","Bxg2","Rh2","Bf1","b6","Bg7","Rh1","Bg2","Rh2","Bf1","Kc2","Re8","Bg1","Ba6","Rd2","Bf1","Rh2","Bf6","Kb3","Ba6","Rd2","Kg7","Kb4","Bf1","Rh2","Rc8","Nb5","Rc4+","Kb3","Rxf4","b7","Bxb5","b8=Q","Bc4+","Ka3","Rf3+","Ka4","Be5","Rd2","Rf4","Ka5","Bf1","Qb6","Bxh3","Bd4","Bf6","Bxf6+","Rxf6","Qd4","Bf5","Qxh4"],
+  "labels": ["book","book","book","book","book","book","book","book","book","book","book","book","book","book","book","book","book","book","best","best","best","best","best","good","inaccuracy","best","excellent","great","great","best","best","best","best","mistake","best","mistake","great","best","best","best","good","best","great","best","best","best","great","best","best","inaccuracy","brilliant","inaccuracy","best","best","best","best","blunder","best","great","best","great","best","best","best","best","best","best","best","great","best","mistake","best","best","mistake","best","excellent","mistake","great","best","mistake","inaccuracy","mistake","good","best","inaccuracy","mistake","best","good","best","excellent","best","excellent","best","excellent","excellent","best","best","excellent","best","excellent","excellent","excellent","excellent","best","best","excellent","best","excellent","best","best","excellent"]
+}

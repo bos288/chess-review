@@ -1,0 +1,11 @@
+{
+  "note": "chess.com Game Review labels from a review the user saved; 'forced' is stored as best; chess.com's 'skills' and 'tricky' markers as null.",
+  "suggested": true,
+  "timeClass": "blitz",
+  "result": "0-1",
+  "whiteRating": 3281,
+  "blackRating": 3351,
+  "accuracy": {"white":86.41,"black":86.09},
+  "moves": ["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3","a6","f3","e5","Nb3","Be7","Be3","Be6","Qd2","h5","O-O-O","Nbd7","Nd5","Nxd5","exd5","Bf5","Bd3","Bxd3","Qxd3","Bg5","Kb1","Bxe3","Qxe3","Rc8","h4","O-O","g4","Rc4","gxh5","Rf4","Nd2","Nf6","Ne4","Nxe4","fxe4","Qf6","Rdg1","Qh6","Rg5","f6","Rg3","Qxh5","Rhg1","Rf7","a4","Kh7","a5","Rxh4","b3","g5","Qb6","Rd7","Rc3","Rxe4","Rc7","Qf7","Rc8","Kg7","Rh1","Qxd5","Qg1","Qd4","Qf1","Rh4","Rxh4","Qxh4","Qf5","Re7","Rd8","e4","Rxd6","Qf4","Qd5","e3","Rd8","e2","Qg8+","Kh6","Qh8+","Kg6","Rg8+","Kf5","Qh3+","Qg4","Qd3+","Qe4","Qh3+","Kf4","Qh2+","Kf3","Qh3+","Kf2","Qh2+","Qg2","Qd6","e1=Q+","Ka2","Qe5","Qb4","Kf3","Rc8","Qxc2+","Rxc2","Qe2","Rxe2","Rxe2+","Ka3","Re4","Qxb7","Kf4","Qxa6","Kf5","Qb6","Re5","a6","Ra5+","Qxa5+","Kg4","a7","f5"],
+  "labels": ["book","book","book","book","book","book","book","book","book","book","book","book","book","book","book","book","book","book","book","book","excellent","best","best","best","good","best","best","best","best","excellent","best","best","inaccuracy","good","best","inaccuracy","best","good","good","best","good","best","best","inaccuracy","good","inaccuracy","best","great","great","best","excellent","great","excellent","best","best","best","inaccuracy","best","excellent","great","mistake","inaccuracy","mistake","great","good","miss","blunder","best","excellent","best","best","great","good","best","excellent","best","excellent","good","good","best","excellent","excellent","best","best","excellent","best","excellent","best","excellent","best","best","best","best","best","best","best","best","best","excellent","best","best","best","excellent","best","best","excellent","good","good","excellent","excellent","best","blunder","best","best","best","excellent","best","excellent","best","excellent","excellent","excellent","best","good","best","excellent","best","excellent"]
+}

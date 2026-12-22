@@ -1,11 +1,12 @@
-/// Turns chess.com Game Review pages saved by hand into calibration
-/// reference games (CLAUDE.md, "Calibration and testing").
+/// Turns chess.com Game Reviews the user saved into calibration reference
+/// games (CLAUDE.md, "Calibration and testing").
 ///
 ///     dart run tool/import_reviews.dart
 ///
-/// Reads every .html file in calibrgames/ (git ignores that folder). For each
-/// page not imported before, it takes chess.com's label for every move from
-/// the page's evaluation graph, then fetches the game itself (moves, ratings,
+/// Reads the files made by the "Save review" button (chess-review-*.json in
+/// the Downloads folder or calibrgames/) and whole pages saved by hand (.html
+/// in calibrgames/, which git ignores). For each game not imported before, it
+/// takes chess.com's label for every move from the file, then fetches the game itself (moves, ratings,
 /// chess.com's accuracies) from the public monthly archive: one request per
 /// game. It writes test/reference/gameNN.json with no usernames, and
 /// remembers imported game ids in calibrgames/imported.json.
@@ -41,24 +42,28 @@ const _labels = {
 };
 
 Future<void> main() async {
-  final dir = Directory(_pages);
-  if (!dir.existsSync()) {
-    stderr.writeln('No $_pages/ folder: save review pages there first.');
-    exit(1);
-  }
+  Directory(_pages).createSync();
   final indexFile = File(_index);
   final imported = indexFile.existsSync()
       ? (jsonDecode(indexFile.readAsStringSync()) as Map<String, dynamic>)
             .cast<String, String>()
       : <String, String>{};
 
-  final pages =
-      dir
-          .listSync()
-          .whereType<File>()
-          .where((f) => f.path.toLowerCase().endsWith('.html'))
-          .toList()
-        ..sort((a, b) => a.path.compareTo(b.path));
+  final home =
+      Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'];
+  final pages = [
+    for (final dir in [
+      Directory(_pages),
+      if (home != null) Directory('$home/Downloads'),
+    ])
+      if (dir.existsSync())
+        for (final f in dir.listSync().whereType<File>())
+          if (_buttonFile.hasMatch(f.uri.pathSegments.last) ||
+              (dir.path == _pages && f.path.toLowerCase().endsWith('.html')))
+            f,
+  ]..sort((a, b) => a.path.compareTo(b.path));
+  final scanned = _scannedGames();
+  final archives = <Uri, List<Map<String, dynamic>>>{};
 
   final client = http.Client();
   var added = 0, failed = 0;
@@ -66,13 +71,25 @@ Future<void> main() async {
     for (final page in pages) {
       final name = page.uri.pathSegments.last;
       try {
-        final p = _Page.parse(page.readAsStringSync());
+        final text = page.readAsStringSync();
+        final p = name.endsWith('.json')
+            ? ReviewPage.fromButton(text)
+            : ReviewPage.fromHtml(text);
         if (imported.containsKey(p.id)) {
           stdout.writeln('skip  $name (already ${imported[p.id]})');
           continue;
         }
-        final game = await _findGame(client, p);
-        final ref = _reference(p, game);
+        final game = await _findGame(
+          client,
+          p,
+          archives,
+          _scannedMonth(scanned[p.id] as Map<String, dynamic>?),
+        );
+        final ref = _reference(
+          p,
+          game,
+          suggested: (scanned[p.id]?['picks'] as List?)?.isNotEmpty ?? false,
+        );
         final file = _nextFile();
         file.writeAsStringSync(_encode(ref));
         imported[p.id] = file.uri.pathSegments.last.replaceAll('.json', '');
@@ -86,6 +103,7 @@ Future<void> main() async {
           '${(ref['moves'] as List).length} plies)',
         );
       } on FormatException catch (e) {
+        // One bad file must not hold up the others.
         failed++;
         stderr.writeln('FAIL  $name: ${e.message}');
       }
@@ -99,18 +117,70 @@ Future<void> main() async {
   if (failed > 0) exitCode = 1;
 }
 
-class _Page {
-  _Page(
+/// The button's downloads, including the browser's "name (1).json" copies.
+final _buttonFile = RegExp(
+  r'^chess-review-(live|daily)-\d+( ?\(\d+\))?\.json$',
+);
+
+/// Games the finder scanned (test/calibration/find_games_test.dart), by id.
+Map<String, dynamic> _scannedGames() {
+  final f = File('$_pages/scanned.json');
+  if (!f.existsSync()) return const {};
+  return jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
+}
+
+/// The month the finder saw the game in; null if it never did.
+(int, int)? _scannedMonth(Map<String, dynamic>? scanned) {
+  if (scanned == null) return null;
+  final d = DateTime.parse(scanned['date'] as String);
+  return (d.year, d.month);
+}
+
+/// What one saved review says: which game it is, and chess.com's labels.
+class ReviewPage {
+  ReviewPage(
     this.white,
     this.black,
     this.kind,
     this.id,
-    this.year,
     this.month,
-    this.labels,
-  );
+    this.labels, {
+    this.fromButton = false,
+  });
 
-  factory _Page.parse(String html) {
+  /// A file made by tool/review_button/button.js.
+  factory ReviewPage.fromButton(String json) {
+    final j = jsonDecode(json);
+    if (j is! Map<String, dynamic> || j['format'] != 'chess-review-button-1') {
+      throw const FormatException('not a file from the Save review button');
+    }
+    if (j case {
+      'kind': final String kind,
+      'id': final String id,
+      'title': final String title,
+      'date': final String? date,
+      'labels': final List<dynamic> labels,
+    }) {
+      final names = RegExp(r'^\s*(.+?)\s+vs\.\s+(.+?)\s*\|').firstMatch(title);
+      final d = RegExp(r'^(20\d\d)\.(\d\d)\.\d\d$').firstMatch(date ?? '');
+      if (names == null) {
+        throw const FormatException('no player names in the file');
+      }
+      return ReviewPage(
+        names.group(1)!,
+        names.group(2)!,
+        kind,
+        id,
+        d == null ? null : (int.parse(d.group(1)!), int.parse(d.group(2)!)),
+        _ourLabels([for (final l in labels) '$l']),
+        fromButton: true,
+      );
+    }
+    throw const FormatException('the file is incomplete');
+  }
+
+  /// A whole review page saved by hand.
+  factory ReviewPage.fromHtml(String html) {
     final title = RegExp(r'<title>\s*(.+?)\s+vs\.\s+(.+?)\s*\|')
         .firstMatch(html);
     if (title == null) {
@@ -136,49 +206,72 @@ class _Page {
         'as "Webpage, Complete"',
       );
     }
-    final labels = <String?>[];
-    for (final (_, l) in points) {
-      if (!_labels.containsKey(l)) {
-        throw FormatException('unknown chess.com label "$l"');
-      }
-      labels.add(_labels[l]);
-    }
-    return _Page(
+    return ReviewPage(
       title.group(1)!,
       title.group(2)!,
       link.group(1)!,
       link.group(2)!,
-      int.parse(date.group(1)!),
-      int.parse(date.group(2)!),
-      labels,
+      (int.parse(date.group(1)!), int.parse(date.group(2)!)),
+      _ourLabels([for (final (_, l) in points) l]),
     );
   }
 
+  static List<String?> _ourLabels(List<String> theirs) => [
+    for (final l in theirs)
+      if (_labels.containsKey(l))
+        _labels[l]
+      else
+        throw FormatException('unknown chess.com label "$l"'),
+  ];
+
   final String white, black, kind, id;
-  final int year, month;
+
+  /// Year and month the game was probably played; null if unknown.
+  final (int, int)? month;
+  final bool fromButton;
   final List<String?> labels;
 }
 
-/// The game from a player's monthly archive: the page's month first, then
-/// the month after (a game that ended after midnight on the last day).
-Future<Map<String, dynamic>> _findGame(http.Client client, _Page p) async {
-  final months = [
-    (p.year, p.month),
-    p.month == 12 ? (p.year + 1, 1) : (p.year, p.month + 1),
-  ];
+/// The game from a player's monthly archive: the month the finder saw it in,
+/// if it did, then the file's month, then
+/// the month after (a game that ended after midnight on the last day), then
+/// back through the last year (the button's date is only a hint).
+Future<Map<String, dynamic>> _findGame(
+  http.Client client,
+  ReviewPage p,
+  Map<Uri, List<Map<String, dynamic>>> archives,
+  (int, int)? scannedMonth,
+) async {
+  final now = DateTime.now().toUtc();
+  final months = {
+    ?scannedMonth,
+    if (p.month case (final y, final m)?) ...[
+      (y, m),
+      m == 12 ? (y + 1, 1) : (y, m + 1),
+    ],
+    if (p.fromButton)
+      for (var back = 0; back < 12; back++)
+        if (DateTime.utc(now.year, now.month - back) case final d)
+          (d.year, d.month),
+  };
   for (final player in [p.white, p.black]) {
     for (final (y, m) in months) {
       final url = Uri.https(
         'api.chess.com',
         '/pub/player/${player.toLowerCase()}/games/$y/${m.toString().padLeft(2, '0')}',
       );
-      final r = await client.get(url, headers: {'User-Agent': _userAgent});
-      if (r.statusCode == 404) continue;
-      if (r.statusCode != 200) {
-        throw FormatException('chess.com answered ${r.statusCode} for $url');
+      var games = archives[url];
+      if (games == null) {
+        final r = await client.get(url, headers: {'User-Agent': _userAgent});
+        if (r.statusCode != 200 && r.statusCode != 404) {
+          throw FormatException('chess.com answered ${r.statusCode} for $url');
+        }
+        games = r.statusCode == 404
+            ? const []
+            : (jsonDecode(r.body)['games'] as List)
+                  .cast<Map<String, dynamic>>();
+        archives[url] = games;
       }
-      final games = (jsonDecode(r.body)['games'] as List)
-          .cast<Map<String, dynamic>>();
       for (final g in games) {
         if ((g['url'] as String).endsWith('/${p.kind}/${p.id}')) return g;
       }
@@ -190,7 +283,11 @@ Future<Map<String, dynamic>> _findGame(http.Client client, _Page p) async {
   );
 }
 
-Map<String, dynamic> _reference(_Page p, Map<String, dynamic> g) {
+Map<String, dynamic> _reference(
+  ReviewPage p,
+  Map<String, dynamic> g, {
+  required bool suggested,
+}) {
   if (g['rules'] != 'chess') {
     throw FormatException('not standard chess (${g['rules']})');
   }
@@ -225,8 +322,10 @@ Map<String, dynamic> _reference(_Page p, Map<String, dynamic> g) {
   final black = g['black'] as Map<String, dynamic>;
   return {
     'note':
-        'chess.com Game Review labels from a review page saved by hand; '
+        'chess.com Game Review labels from a review the user saved; '
         "'forced' is stored as best; chess.com's 'skills' and 'tricky' markers as null.",
+    // Picked because our engine expected rare labels, so not a fair sample.
+    if (suggested) 'suggested': true,
     'timeClass': g['time_class'],
     'result': pgn.headers['Result'],
     'whiteRating': white['rating'],

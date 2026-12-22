@@ -73,7 +73,11 @@ class AboutScreen extends StatelessWidget {
                 'Pieces',
                 'cburnett piece set by Colin M.L. Burnett (GPL-2.0+)',
               ),
-              credit('Openings', 'lichess-org/chess-openings (CC0)'),
+              credit(
+                'Openings',
+                'lichess-org/chess-openings and the Lichess game database (CC0); '
+                    'Scid by Shane Hudson (GPL)',
+              ),
               credit('Sounds', 'Impact Sounds by Kenney, kenney.nl (CC0)'),
               credit(
                 'Typeface',

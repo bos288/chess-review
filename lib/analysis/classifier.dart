@@ -10,11 +10,13 @@
 /// - Win probability for labels uses a curve that steepens with the mover's
 ///   rating ([ratedSlopeBase]); WintrChess uses one fixed curve.
 /// - Great needs the best alternative to lose ≥ [greatMinGap] (as WintrChess),
-///   and may be a defensive move or answer a check (WintrChess requires not
-///   being worse afterwards).
+///   and may be a defensive move or answer a check, but not a capture
+///   (WintrChess requires not being worse afterwards).
 /// - Brilliant finds the sacrifice with static exchange evaluation rather than
 ///   WintrChess's attacker/defender counting, and leaves out its trapped-piece
-///   and counter-threat checks.
+///   and counter-threat checks. The offered piece must be the one that moved,
+///   or the queen, and the move the engine's own choice. Being completely
+///   winning already is no bar (WintrChess: it is).
 /// - Miss is ours: WintrChess has no such label.
 /// All numbers live in thresholds.dart.
 library;
@@ -87,11 +89,12 @@ class MoveClassifier {
     if (label == MoveLabel.best && _isGreat(ply, winBefore)) {
       label = MoveLabel.great;
     }
-    if (loss <= tuning.excellentLoss &&
-        (label == MoveLabel.best ||
+    if (loss <= tuning.brilliantLoss &&
+        (!tuning.brilliantStrict ||
+            label == MoveLabel.best ||
             label == MoveLabel.great ||
             label == MoveLabel.excellent) &&
-        _isBrilliant(ply, winBefore, winAfter)) {
+        _isBrilliant(ply, winAfter)) {
       label = MoveLabel.brilliant;
     }
     if ((label == MoveLabel.mistake || label == MoveLabel.blunder) &&
@@ -175,10 +178,8 @@ class MoveClassifier {
     // Answering a check (chess.com allows it by default).
     if (tuning.greatSkipInCheck && pos.isCheck) return false;
     if (move.promotion == Role.queen) return false;
-    // Taking a piece that was simply hanging (a recapture, say) is obvious.
-    if (tuning.greatSkipHangingCapture &&
-        pos.board.pieceAt(move.to) != null &&
-        see(pos.board, move.to, pos.turn) > 0) {
+    // Captures, recaptures most of all, are usually the obvious move.
+    if (tuning.greatSkipCaptures && pos.board.pieceAt(move.to) != null) {
       return false;
     }
     final white = pos.turn == Side.white;
@@ -201,10 +202,10 @@ class MoveClassifier {
   }
 
   /// Brilliant: a good move that leaves material the opponent can win by
-  /// exchange, played while the game was still open.
-  bool _isBrilliant(int ply, double winBefore, double winAfter) {
-    if (winBefore >= tuning.brilliantWinBefore ||
-        winAfter < tuning.brilliantWinAfter) {
+  /// exchange, without ending up worse.
+  bool _isBrilliant(int ply, double winAfter) {
+    if (winAfter < tuning.brilliantWinAfter) return false;
+    if (tuning.brilliantStrict && evals[ply]!.bestMove != game.moves[ply]) {
       return false;
     }
     final pos = position(ply);
@@ -261,6 +262,12 @@ class MoveClassifier {
 
     final sacrificed = unsafeAfter.where(fresh).toList();
     if (sacrificed.isEmpty) return false;
+    if (tuning.brilliantStrict &&
+        !sacrificed.any(
+          (sq) => sq == move.to || after.board.roleAt(sq) == Role.queen,
+        )) {
+      return false;
+    }
     final pieces = [
       for (final sq in sacrificed)
         'the ${after.board.roleAt(sq)!.name} on ${sq.name}',

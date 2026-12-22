@@ -1,0 +1,11 @@
+{
+  "note": "chess.com Game Review labels from a review the user saved; 'forced' is stored as best; chess.com's 'skills' and 'tricky' markers as null.",
+  "suggested": true,
+  "timeClass": "blitz",
+  "result": "1-0",
+  "whiteRating": 2961,
+  "blackRating": 3112,
+  "accuracy": {"white":88.53,"black":80.46},
+  "moves": ["Nf3","d6","d4","Nf6","Nc3","d5","Bf4","a6","e3","Bg4","Be2","e6","Ne5","Bxe2","Qxe2","Bd6","g4","Nfd7","Bg3","Nxe5","dxe5","Bb4","O-O","Bxc3","bxc3","Nd7","c4","dxc4","Qxc4","Nb6","Qb3","Qd5","Rfd1","Qc6","a4","a5","Qa3","Nc4","Qc3","O-O","Rd4","Nxe5","Qxc6","Nxc6","Rd7","Rfc8","Rb1","Nb4","c3","Na6","Rb5","b6","Bh4","h6","Be7","Re8","Rb1","Rac8","Ba3","Rcd8","Rbd1","Rxd7","Rxd7","Rc8","c4","Nb8","Rd3","Nc6","f4","Rd8","Rc3","Rd2","c5","bxc5","Rxc5","Ne7","Rxa5","Nd5","Bc5","Ra2","Ra8+","Kh7","a5","Nc3","a6","Ne4","Be7","f5","gxf5","exf5","a7","c5","Bd8","c4","Bb6","c3","Rc8","c2","Rxc2","Rxc2","a8=Q","Rc1+","Kg2","Rc2+","Kf1","Rxh2","Qc8","Rh5","Kg2","Nf6","Bd4","Ng4","Qd7","Rg5","fxg5","Kg6","Qxg7+","Kh5","gxh6","Nxh6","Bf6","Nf7","Qxf7+"],
+  "labels": ["book","book","book","book","book","best","excellent","best","best","excellent","good","best","good","best","best","good","inaccuracy","best","good","best","best","best","best","good","best","best","best","excellent","best","best","best","best","excellent","excellent","good","excellent","inaccuracy","inaccuracy","best","inaccuracy","best","great","great","best","best","best","best","inaccuracy","miss","great","inaccuracy","best","mistake","miss","best","mistake","mistake","miss","best","mistake","great","good","best","good","mistake","inaccuracy","good","best","good","best","mistake","miss","best","inaccuracy","best","mistake","best","best","best","excellent","excellent","best","inaccuracy","inaccuracy","good","excellent","best","good","best","best","best","excellent","best","excellent","best","mistake","great","excellent","best","best","best","best","best","best","excellent","best","best","excellent","best","excellent","best","good","best","excellent","best","best","best","best","best","best","best","best","best"]
+}

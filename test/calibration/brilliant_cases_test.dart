@@ -1,4 +1,4 @@
-/// Brilliant moves from the reference set that the rule must keep finding.
+/// Moves from the reference set that show what the brilliant rule is for.
 library;
 
 import 'dart:io';
@@ -11,20 +11,29 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'reference.dart';
 
+MoveReview _move(String game, int ply, String san) {
+  final ref = ReferenceGame.load(File('test/reference/$game.json'));
+  final g = GamePositions.fromPgn(ref.pgn);
+  expect(g.sans[ply], san);
+  return reviewGame(
+    g,
+    ref.loadEvals()!,
+    OpeningBook.empty,
+    whiteRating: ref.ratings.$1,
+    blackRating: ref.ratings.$2,
+  ).moves[ply]!;
+}
+
 void main() {
-  test('17. Nc4 in game01: the bishop left on b5 is a sacrifice, though it '
-      'was attacked a move earlier (Black was in check then)', () {
-    final ref = ReferenceGame.load(File('test/reference/game01.json'));
-    final g = GamePositions.fromPgn(ref.pgn);
-    final review = reviewGame(
-      g,
-      ref.loadEvals()!,
-      OpeningBook.empty,
-      whiteRating: ref.ratings.$1,
-      blackRating: ref.ratings.$2,
-    );
-    final ply = g.sans.indexOf('Nc4');
-    expect(review.moves[ply]!.label, MoveLabel.brilliant);
-    expect(review.moves[ply]!.reason, contains('the bishop on b5'));
+  test('the moved piece is offered, in a position already won', () {
+    final queen = _move('game07', 85, 'Qxg2+');
+    expect(queen.label, MoveLabel.brilliant);
+    expect(queen.reason, contains('the queen on g2'));
+    expect(_move('game109', 65, 'Rxe3').label, MoveLabel.brilliant);
+  });
+
+  test('a king move that leaves a bishop hanging is only best', () {
+    final kh2 = _move('game101', 95, 'Kh2');
+    expect(kh2.label, MoveLabel.best);
   });
 }

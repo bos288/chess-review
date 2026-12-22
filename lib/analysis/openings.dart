@@ -1,4 +1,5 @@
-/// Book moves and opening names from lichess-org/chess-openings (CC0),
+/// Book moves and opening names from lichess-org/chess-openings (CC0), with
+/// more book positions from Scid (GPL) and the Lichess game database (CC0),
 /// converted by `tool/build_openings.dart` into assets/openings/openings.tsv.
 library;
 

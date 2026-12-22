@@ -33,10 +33,36 @@ class DesktopStockfish implements UciProcess {
   @override
   Future<void> dispose() async {
     send('quit');
-    await _p.exitCode.timeout(const Duration(seconds: 5), onTimeout: () {
-      _p.kill();
-      return -1;
-    });
+    await _p.exitCode.timeout(
+      const Duration(seconds: 5),
+      onTimeout: () {
+        _p.kill();
+        return -1;
+      },
+    );
     await _out.close();
   }
 }
+
+/// Runs [work] on every item, [workers] at a time. Each job starts its own
+/// single-threaded engine, so results don't depend on how many run together.
+Future<void> inParallel<T>(
+  Iterable<T> items,
+  Future<void> Function(T) work, {
+  int? workers,
+}) async {
+  final queue = items.toList();
+  var next = 0;
+  Future<void> worker() async {
+    while (next < queue.length) {
+      await work(queue[next++]);
+    }
+  }
+
+  await Future.wait([
+    for (var i = 0; i < (workers ?? defaultWorkers); i++) worker(),
+  ]);
+}
+
+/// A bit over a third of the logical processors, so the PC stays usable.
+int get defaultWorkers => (Platform.numberOfProcessors * 3 ~/ 8).clamp(1, 6);

@@ -1,0 +1,11 @@
+{
+  "note": "chess.com Game Review labels from a review the user saved; 'forced' is stored as best; chess.com's 'skills' and 'tricky' markers as null.",
+  "suggested": true,
+  "timeClass": "rapid",
+  "result": "1-0",
+  "whiteRating": 488,
+  "blackRating": 488,
+  "accuracy": {"white":73.12,"black":61.73},
+  "moves": ["e4","e5","Nc3","Nf6","f3","Bc5","d3","Nh5","g4","Qh4+","Kd2","Qf2+","Be2","Qe3+","Ke1","Nf4","Bxe3","Ng2+","Kf2","Nxe3","Qf1","Nxf1+","Kxf1","d6","Nh3","f6","Nd5","Na6","d4","Bxd4","Bxa6","bxa6","Nxc7+","Kd7","Nxa8","Bb7","c3","Rxa8","cxd4","exd4","Rc1","a5","Nf4","Ba6+","Kf2","g5","Nd5","Bc8","Rc7+","Ke6","Re7#"],
+  "labels": ["book","book","book","book","inaccuracy","best","good","inaccuracy","mistake","great","best","mistake","blunder","miss","best","miss","great","best","great","best","blunder","great","best","excellent","inaccuracy","mistake","best","good","best","blunder","great","best","best","best","best","miss","great","inaccuracy","best","best","excellent","excellent","best","excellent","best","excellent","best","excellent","best","mistake","best"]
+}
