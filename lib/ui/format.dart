@@ -106,3 +106,11 @@ String formatDuration(Duration d) {
   final s = d.inSeconds;
   return s >= 60 ? '${s ~/ 60} min ${s % 60} s' : '$s s';
 }
+
+/// The time one search takes, like `0.4 s`, `12 s` or `2 min`.
+String formatSearchTime(double seconds) {
+  if (seconds < 0.1) return 'under 0.1 s';
+  if (seconds < 9.95) return '${seconds.toStringAsFixed(1)} s';
+  if (seconds < 59.5) return '${seconds.round()} s';
+  return '${(seconds / 60).round()} min';
+}

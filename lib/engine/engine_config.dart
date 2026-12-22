@@ -30,6 +30,26 @@ const standardNodeBudget = fastEngine ? 20000 : 1000000;
 /// second-best move.
 const secondPassNodeBudget = fastEngine ? 20000 : 1000000;
 
+/// How long the engine looks at each position, chosen in Settings. Both passes
+/// use the same budget. [standard] is the one the labels were calibrated on.
+enum EngineDepth {
+  fast('Fast', 300000),
+  standard('Standard', 1000000),
+  deep('Deep', 3000000);
+
+  const EngineDepth(this.label, this._nodes);
+
+  final String label;
+  final int _nodes;
+
+  /// Nodes per position (a fiftieth of it with [fastEngine]).
+  int get nodes => fastEngine ? _nodes ~/ 50 : _nodes;
+
+  /// The level that searches [nodes] per position, or null.
+  static EngineDepth? forNodes(int nodes) =>
+      values.where((d) => d.nodes == nodes).firstOrNull;
+}
+
 /// Engine hash table size. 64 MB is safe on 3 GB phones.
 const hashMb = 64;
 

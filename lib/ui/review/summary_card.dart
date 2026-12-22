@@ -2,8 +2,6 @@
 /// and the label counts.
 library;
 
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../analysis/classifier.dart';
@@ -15,15 +13,6 @@ import '../widgets/fade_rise.dart';
 import 'move_labels.dart';
 
 export 'move_labels.dart' show LabelBadge;
-
-/// The summary always lists labels in this order (MoveLabel's); these are
-/// hidden until the arrow is opened.
-const _moreLabels = {
-  MoveLabel.excellent,
-  MoveLabel.good,
-  MoveLabel.book,
-  MoveLabel.inaccuracy,
-};
 
 const _rowHeight = 36.0;
 
@@ -152,7 +141,7 @@ class _Half extends StatelessWidget {
 
 /// The opening and how many moves of each kind the players made: White's
 /// counts on the left and Black's on the right, under their halves.
-class SummaryCard extends StatefulWidget {
+class SummaryCard extends StatelessWidget {
   const SummaryCard({
     super.key,
     required this.review,
@@ -163,16 +152,8 @@ class SummaryCard extends StatefulWidget {
   final String? openingName;
 
   @override
-  State<SummaryCard> createState() => _SummaryCardState();
-}
-
-class _SummaryCardState extends State<SummaryCard> {
-  bool _more = false;
-
-  @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final review = widget.review;
 
     Widget count(MoveLabel label, int n) => SizedBox(
       width: 56,
@@ -221,7 +202,7 @@ class _SummaryCardState extends State<SummaryCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.openingName case final name?) ...[
+        if (openingName case final name?) ...[
           Text(
             name,
             textAlign: TextAlign.center,
@@ -231,87 +212,9 @@ class _SummaryCardState extends State<SummaryCard> {
           ),
           const SizedBox(height: 12),
         ],
-        _LabelRows(more: _more, rowHeight: _rowHeight, builder: labelRow),
-        Center(
-          child: IconButton(
-            tooltip: _more ? 'Fewer move types' : 'All move types',
-            onPressed: () => setState(() => _more = !_more),
-            icon: AnimatedRotation(
-              turns: _more ? 0.5 : 0,
-              duration: AppDurations.swap,
-              curve: appCurve,
-              child: const Icon(Icons.keyboard_arrow_down_rounded),
-            ),
-          ),
-        ),
+        for (final label in MoveLabel.values)
+          SizedBox(height: _rowHeight, child: labelRow(label)),
       ],
-    );
-  }
-}
-
-/// The label rows. Opening the arrow slides the hidden rows into their
-/// places in the order and moves the others down to make room; closing
-/// reverses it.
-class _LabelRows extends StatelessWidget {
-  const _LabelRows({
-    required this.more,
-    required this.rowHeight,
-    required this.builder,
-  });
-
-  final bool more;
-  final double rowHeight;
-  final Widget Function(MoveLabel) builder;
-
-  @override
-  Widget build(BuildContext context) {
-    final shown = [
-      for (final l in MoveLabel.values)
-        if (more || !_moreLabels.contains(l)) l,
-    ];
-    double top(MoveLabel l) {
-      if (shown.contains(l)) return shown.indexOf(l) * rowHeight;
-      // Hidden: tucked under the row it will appear after.
-      final before = shown.where((s) => s.index < l.index).length;
-      return math.max(0, before - 1) * rowHeight;
-    }
-
-    return AnimatedContainer(
-      duration: AppDurations.swap,
-      curve: appCurve,
-      height: shown.length * rowHeight,
-      clipBehavior: Clip.hardEdge,
-      decoration: const BoxDecoration(),
-      child: Stack(
-        children: [
-          // Hidden rows first, so they slide out from under the others.
-          for (final l in [
-            ...MoveLabel.values.where(_moreLabels.contains),
-            ...MoveLabel.values.where((l) => !_moreLabels.contains(l)),
-          ])
-            AnimatedPositioned(
-              key: ValueKey(l),
-              duration: AppDurations.swap,
-              curve: appCurve,
-              top: top(l),
-              left: 0,
-              right: 0,
-              height: rowHeight,
-              child: AnimatedOpacity(
-                duration: AppDurations.swap,
-                curve: appCurve,
-                opacity: shown.contains(l) ? 1 : 0,
-                child: IgnorePointer(
-                  ignoring: !shown.contains(l),
-                  child: ExcludeSemantics(
-                    excluding: !shown.contains(l),
-                    child: builder(l),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
     );
   }
 }

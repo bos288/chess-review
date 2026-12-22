@@ -22,6 +22,15 @@ import '../theme/app_theme.dart';
 import 'analysis_runner.dart';
 import 'review_view.dart';
 
+/// Why a finished analysis differs from what [now] would give, or null.
+String? staleNote(AnalysisRow row, EngineSettings now) {
+  if (!row.complete || now.matches(row)) return null;
+  final depth = now.depthOf(row);
+  return depth == null
+      ? 'Analysed with an older engine version'
+      : 'Analysed at ${depth.label} depth';
+}
+
 class ReviewScreen extends ConsumerStatefulWidget {
   const ReviewScreen({super.key, required this.game, required this.username});
 
@@ -34,14 +43,24 @@ class ReviewScreen extends ConsumerStatefulWidget {
 
 class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   late final GamePositions _positions = GamePositions.fromPgn(widget.game.pgn);
-  late final AnalysisRunner _runner = AnalysisRunner(
-    analyzer: ref.read(gameAnalyzerProvider),
-    game: widget.game,
-    username: widget.username,
-    startEngine: () async => startAnalysisEngine(
-      threads: (await ref.read(settingsStoreProvider).load()).threads,
-    ),
-  );
+  late final AnalysisRunner _runner = _createRunner();
+
+  AnalysisRunner _createRunner() {
+    // Read here, not in the callbacks: the last one comes after dispose.
+    final store = ref.read(settingsStoreProvider);
+    var threads = defaultThreads();
+    return AnalysisRunner(
+      analyzer: ref.read(gameAnalyzerProvider),
+      game: widget.game,
+      username: widget.username,
+      startEngine: () async {
+        threads = (await store.load()).threads ?? defaultThreads();
+        return startAnalysisEngine(threads: threads);
+      },
+      onSpeed: (speed) => store.setEngineSpeed(threads, speed),
+    );
+  }
+
   late final AppLifecycleListener _lifecycle;
 
   /// True once the user (or opening an unfinished analysis) asked for a run;
@@ -77,7 +96,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     }
     // Finished with the current engine, but from before the pass-2 window
     // was widened: fill in the few missing positions.
-    if (EngineSettings.current.matches(row) &&
+    if (_runner.analyzer.settings.matches(row) &&
         _runner.analyzer.missesSecondPass(
           widget.game,
           await store.positions(widget.game.id),
@@ -110,8 +129,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               const <PositionEval>[])
         e.ply: e,
     };
-    final stale =
-        row != null && row.complete && !EngineSettings.current.matches(row);
+    final stale = row == null
+        ? null
+        : staleNote(row, _runner.analyzer.settings);
     // Labels are computed here, from the stored engine output, every time.
     final book = ref.watch(openingBookProvider).value;
     final review = book == null
@@ -178,7 +198,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         children: [
           _StatusBar(runner: _runner, row: row),
           if (fastEngine) const _TestEngineNote(),
-          if (stale)
+          if (stale != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: Card(
@@ -190,7 +210,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Analysed with an older engine version',
+                          stale,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),

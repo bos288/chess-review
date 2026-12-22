@@ -1,5 +1,5 @@
 /// Settings: light or dark theme, storage limit and usage, clearing saved data, move sounds,
-/// engine threads.
+/// analysis depth, engine threads.
 library;
 
 import 'dart:async';
@@ -10,7 +10,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/settings_store.dart';
 import '../../data/storage_manager.dart';
+import '../../engine/engine_config.dart';
 import '../../providers.dart';
+import '../format.dart';
 import '../theme/app_theme.dart';
 import '../widgets/section_card.dart';
 
@@ -156,6 +158,16 @@ class SettingsScreen extends ConsumerWidget {
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(16),
+                      child: _Depth(
+                        depth: settings.depth,
+                        onChanged: (d) async {
+                          await ref.read(settingsStoreProvider).setDepth(d);
+                          ref.invalidate(settingsProvider);
+                        },
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -191,6 +203,73 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ],
             ),
+    );
+  }
+}
+
+/// The depth levels, each with the time it takes per move on this phone.
+class _Depth extends ConsumerWidget {
+  const _Depth({required this.depth, required this.onChanged});
+
+  final EngineDepth depth;
+  final ValueChanged<EngineDepth> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final speed = ref.watch(engineSpeedProvider);
+    final nps = speed.isLoading ? null : speed.value;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Analysis depth', style: text.titleSmall),
+        const SizedBox(height: 12),
+        SegmentedButton<EngineDepth>(
+          showSelectedIcon: false,
+          segments: [
+            for (final d in EngineDepth.values)
+              ButtonSegment(
+                value: d,
+                label: Text(d.label, maxLines: 1, softWrap: false),
+              ),
+          ],
+          selected: {depth},
+          onSelectionChanged: (v) => onChanged(v.single),
+        ),
+        const SizedBox(height: 8),
+        // One under each segment, which are equally wide.
+        Row(
+          children: [
+            for (final d in EngineDepth.values)
+              Expanded(
+                child: Text(
+                  nps == null ? '–' : formatSearchTime(d.nodes / nps),
+                  textAlign: TextAlign.center,
+                  style: text.bodySmall?.copyWith(
+                    fontFeatures: tabular,
+                    color: d == depth ? context.colors.text : null,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text(
+          speed.isLoading
+              ? 'Measuring how fast this phone is…'
+              : nps == null
+              ? 'The time per move shows here after your next analysis.'
+              : 'Estimated time per move on this phone. Some of your best '
+                    'moves are checked twice. Deep also uses more battery.',
+          style: text.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Games already analysed keep their depth until you re-analyse them.',
+          style: text.bodySmall,
+        ),
+      ],
     );
   }
 }

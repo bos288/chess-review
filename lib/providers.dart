@@ -15,6 +15,9 @@ import 'data/repositories/analysis_store.dart';
 import 'data/repositories/archive_repository.dart';
 import 'data/repositories/profile_repository.dart';
 import 'data/settings_store.dart';
+import 'engine/engine_config.dart';
+import 'engine/engine_factory.dart';
+import 'engine/engine_speed.dart';
 import 'ui/sound/move_sounds.dart';
 import 'data/storage_manager.dart';
 
@@ -63,6 +66,10 @@ final analysisStoreProvider = Provider(
 final gameAnalyzerProvider = Provider(
   (ref) => GameAnalyzer(
     ref.watch(analysisStoreProvider),
+    settings: EngineSettings.forDepth(
+      ref.watch(settingsProvider.select((s) => s.value?.depth)) ??
+          EngineDepth.standard,
+    ),
     afterComplete: () => ref.read(storageManagerProvider).enforce(),
   ),
 );
@@ -133,6 +140,33 @@ final settingsStoreProvider = Provider(
 final settingsProvider = FutureProvider<AppSettings>(
   (ref) => ref.watch(settingsStoreProvider).load(),
 );
+
+/// Nodes per second on this phone with the chosen threads: from the last
+/// analysis, or from a short test if there hasn't been one. Leaving Settings
+/// stops the test. Null if it can't be told.
+final engineSpeedProvider = FutureProvider.autoDispose<int?>((ref) async {
+  final store = ref.watch(settingsStoreProvider);
+  final chosen = (await ref.watch(
+    settingsProvider.selectAsync((s) => (threads: s.threads)),
+  )).threads;
+  final threads = chosen ?? defaultThreads();
+  final known = await store.engineSpeed(threads);
+  if (known != null || !ref.mounted) return known;
+
+  final engine = await startAnalysisEngine(threads: threads);
+  if (!ref.mounted) {
+    await engine.dispose();
+    return null;
+  }
+  ref.onDispose(engine.dispose);
+  try {
+    final speed = await measureSpeed(engine);
+    if (speed != null) await store.setEngineSpeed(threads, speed);
+    return speed;
+  } finally {
+    await engine.dispose();
+  }
+}, retry: (_, _) => null);
 
 final storageManagerProvider = Provider(
   (ref) => StorageManager(

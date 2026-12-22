@@ -25,10 +25,27 @@ class EngineSettings {
     secondPassNodeBudget: config.secondPassNodeBudget,
   );
 
+  EngineSettings.forDepth(config.EngineDepth depth)
+    : this(
+        engineId: config.engineId,
+        nnueName: config.nnueName,
+        nodeBudget: depth.nodes,
+        secondPassNodeBudget: depth.nodes,
+      );
+
   final String engineId;
   final String nnueName;
   final int nodeBudget;
   final int secondPassNodeBudget;
+
+  /// The level [r] was analysed at with this same engine; null if the engine
+  /// or the budget is one the app no longer uses.
+  config.EngineDepth? depthOf(AnalysisRow r) =>
+      r.engineId == engineId &&
+          r.nnueName == nnueName &&
+          r.nodeBudget == r.secondPassNodeBudget
+      ? config.EngineDepth.forNodes(r.nodeBudget)
+      : null;
 
   bool matches(AnalysisRow r) =>
       r.engineId == engineId &&

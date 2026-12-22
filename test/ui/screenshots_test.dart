@@ -170,6 +170,7 @@ void main() {
                 ],
               ),
               storageManagerProvider.overrideWithValue(_Storage()),
+              engineSpeedProvider.overrideWith((_) async => 850000),
               profileProvider.overrideWith(
                 (_, name) async => PlayerProfile(
                   username: name,

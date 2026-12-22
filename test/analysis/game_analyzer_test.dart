@@ -3,8 +3,10 @@ import 'package:chess_review/analysis/game_positions.dart';
 import 'package:chess_review/chesscom/models.dart';
 import 'package:chess_review/data/database.dart';
 import 'package:chess_review/data/repositories/analysis_store.dart';
+import 'package:chess_review/engine/engine_config.dart';
 import 'package:chess_review/engine/uci_engine.dart';
 import 'package:chess_review/engine/uci_parser.dart';
+import 'package:chess_review/ui/review/review_screen.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -150,5 +152,37 @@ void main() {
     final row = (await store.get('1'))!;
     expect(row.nodeBudget, 5);
     expect(row.starred, isTrue);
+  });
+
+  test('a half-finished analysis keeps the depth it started with', () async {
+    GameAnalyzer at(EngineDepth d) =>
+        GameAnalyzer(store, settings: EngineSettings.forDepth(d));
+    await expectLater(
+      at(EngineDepth.standard)
+          .run(game(), ScriptedEngine(failAfter: 3), username: 'w')
+          .drain<void>(),
+      throwsA(isA<AnalysisCancelled>()),
+    );
+    final engine = ScriptedEngine();
+    await at(EngineDepth.deep).run(game(), engine, username: 'w').drain<void>();
+    expect(engine.count(1), 4, reason: 'the first 3 positions are kept');
+    final row = (await store.get('1'))!;
+    expect(row.nodeBudget, EngineDepth.standard.nodes);
+
+    // Finished: shown with a note, and re-analysed at the new depth if asked.
+    final deep = EngineSettings.forDepth(EngineDepth.deep);
+    expect(staleNote(row, deep), 'Analysed at Standard depth');
+    expect(
+      staleNote(row, EngineSettings.forDepth(EngineDepth.standard)),
+      isNull,
+    );
+    expect(
+      staleNote(row.copyWith(engineId: 'old'), deep),
+      'Analysed with an older engine version',
+    );
+    await at(EngineDepth.deep)
+        .run(game(), ScriptedEngine(), username: 'w')
+        .drain<void>();
+    expect((await store.get('1'))!.nodeBudget, EngineDepth.deep.nodes);
   });
 }

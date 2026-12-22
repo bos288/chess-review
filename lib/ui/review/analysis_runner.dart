@@ -8,6 +8,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../analysis/game_analyzer.dart';
 import '../../chesscom/models.dart';
+import '../../engine/engine_speed.dart';
 import '../../engine/uci_engine.dart';
 
 class AnalysisRunner {
@@ -17,6 +18,7 @@ class AnalysisRunner {
     required this.username,
     required this.startEngine,
     this.keepScreenOn = true,
+    this.onSpeed,
   });
 
   final GameAnalyzer analyzer;
@@ -24,6 +26,9 @@ class AnalysisRunner {
   final String username;
   final Future<UciEngine> Function() startEngine;
   final bool keepScreenOn;
+
+  /// Told the measured nodes per second whenever the engine is released.
+  final Future<void> Function(int nodesPerSecond)? onSpeed;
 
   final progress = ValueNotifier<AnalysisProgress?>(null);
   final error = ValueNotifier<Object?>(null);
@@ -34,6 +39,7 @@ class AnalysisRunner {
   final _clock = Stopwatch();
 
   UciEngine? _engine;
+  SpeedMeter? _meter;
   StreamSubscription<AnalysisProgress>? _sub;
   Future<void>? _stopping;
 
@@ -81,9 +87,10 @@ class AnalysisRunner {
     _clock
       ..reset()
       ..start();
+    final meter = _meter = SpeedMeter(engine);
     AnalysisPhase? phase;
     _sub = analyzer
-        .run(game, _engine!, username: username)
+        .run(game, meter, username: username)
         .listen(
           (p) {
             if (p.phase != phase) {
@@ -134,8 +141,11 @@ class AnalysisRunner {
     _sub = null;
     final e = _engine;
     _engine = null;
+    final speed = _meter?.nodesPerSecond;
+    _meter = null;
     running.value = false;
     if (keepScreenOn) unawaited(WakelockPlus.disable());
     await e?.dispose();
+    if (speed != null) await onSpeed?.call(speed);
   }
 }

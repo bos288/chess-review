@@ -44,7 +44,8 @@ class GameAnalyzer {
 
   /// Analyses [game] with [engine], resuming a matching partial analysis.
   ///
-  /// An existing analysis made with different [settings] is discarded and
+  /// An unfinished analysis made at another depth level is finished at that
+  /// level. Any other analysis made with different [settings] is discarded and
   /// started over; callers decide whether to call this for a stale complete
   /// analysis (CLAUDE.md: never force re-analysis).
   ///
@@ -57,6 +58,11 @@ class GameAnalyzer {
   }) async* {
     final g = GamePositions.fromPgn(game.pgn);
     final row = await _store.get(game.id);
+    var settings = this.settings;
+    final startedAt = row == null || row.complete
+        ? null
+        : settings.depthOf(row);
+    if (startedAt != null) settings = EngineSettings.forDepth(startedAt);
     if (row == null || !settings.matches(row) || row.plyCount != g.plyCount) {
       await _store.start(
         game,
@@ -73,7 +79,7 @@ class GameAnalyzer {
     yield AnalysisProgress(AnalysisPhase.firstPass, evals.length, total1);
     for (var ply = 0; ply <= g.plyCount; ply++) {
       if (evals.containsKey(ply)) continue;
-      final row = await _pass1(game.id, ply, g, engine);
+      final row = await _pass1(game.id, ply, g, engine, settings.nodeBudget);
       await _store.savePass1(row);
       evals[ply] = _toEval(row);
       yield AnalysisProgress(AnalysisPhase.firstPass, evals.length, total1);
@@ -124,6 +130,7 @@ class GameAnalyzer {
     int ply,
     GamePositions g,
     PositionEvaluator engine,
+    int nodes,
   ) async {
     // Only the final position can have no legal moves; score it directly.
     if (ply == g.plyCount && !g.finalPosition.hasSomeLegalMoves) {
@@ -136,7 +143,7 @@ class GameAnalyzer {
       );
     }
     final fen = g.fens[ply];
-    final r = await engine.analyse(fen, nodes: settings.nodeBudget);
+    final r = await engine.analyse(fen, nodes: nodes);
     final best = r.lines.first;
     final score = best.score.forWhite(
       whiteToMove: GamePositions.whiteToMove(fen),

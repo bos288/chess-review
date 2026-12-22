@@ -1,6 +1,7 @@
 /// User settings, kept in the database's key/value `settings` table.
 library;
 
+import '../engine/engine_config.dart';
 import 'database.dart';
 
 /// Storage limits offered in Settings, in MB.
@@ -17,6 +18,7 @@ class AppSettings {
     this.moveSounds = true,
     this.myUsername,
     this.themeMode = AppThemeMode.system,
+    this.depth = EngineDepth.standard,
   });
 
   /// The app user's own chess.com account: the profile the app opens on.
@@ -24,6 +26,9 @@ class AppSettings {
   final String? myUsername;
 
   final AppThemeMode themeMode;
+
+  /// How long the engine looks at each position in new analyses.
+  final EngineDepth depth;
 
   final int storageLimitMb;
 
@@ -54,6 +59,9 @@ class SettingsStore {
       themeMode:
           AppThemeMode.values.asNameMap()[rows['themeMode']] ??
           AppThemeMode.system,
+      depth:
+          EngineDepth.values.asNameMap()[rows['engineDepth']] ??
+          EngineDepth.standard,
     );
   }
 
@@ -65,6 +73,20 @@ class SettingsStore {
 
   Future<void> setThemeMode(AppThemeMode mode) =>
       _put('themeMode', mode.name);
+
+  Future<void> setDepth(EngineDepth depth) => _put('engineDepth', depth.name);
+
+  /// The engine's measured nodes per second on this phone with [threads]
+  /// threads, or null if it hasn't been measured.
+  Future<int?> engineSpeed(int threads) async {
+    final row = await (_db.select(
+      _db.settings,
+    )..where((s) => s.key.equals('engineSpeed$threads'))).getSingleOrNull();
+    return int.tryParse(row?.value ?? '');
+  }
+
+  Future<void> setEngineSpeed(int threads, int nodesPerSecond) =>
+      _put('engineSpeed$threads', '$nodesPerSecond');
 
   Future<void> setMoveSounds(bool on) => _put('moveSounds', '$on');
 
