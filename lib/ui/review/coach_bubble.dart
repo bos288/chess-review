@@ -39,7 +39,7 @@ class CoachBubble extends StatelessWidget {
     } else if (label == null) {
       headline = Text(
         '$moveName is being analysed',
-        style: text.titleSmall?.copyWith(color: AppColors.textSecondary),
+        style: text.titleSmall?.copyWith(color: context.colors.textSecondary),
       );
     } else {
       headline = Row(
@@ -53,7 +53,9 @@ class CoachBubble extends StatelessWidget {
                   TextSpan(text: '$moveName '),
                   TextSpan(
                     text: label.phrase,
-                    style: TextStyle(color: label.color),
+                    style: TextStyle(
+                      color: legibleOn(label.color, context.colors.raised),
+                    ),
                   ),
                 ],
               ),
@@ -77,7 +79,7 @@ class CoachBubble extends StatelessWidget {
             const SizedBox(width: 4),
             Expanded(
               child: CustomPaint(
-                painter: const _BubblePainter(),
+                painter: _BubblePainter(context.colors),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 10, 12, 10),
                   child: AnimatedSwitcher(
@@ -100,7 +102,7 @@ class CoachBubble extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: text.bodySmall?.copyWith(
-                              color: AppColors.textSecondary,
+                              color: context.colors.textSecondary,
                               height: 1.3,
                             ),
                           ),
@@ -128,7 +130,7 @@ class _CoachAvatar extends StatelessWidget {
       height: 44,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.accent,
+        color: context.colors.accent,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Image(image: PieceSet.cburnettAssets[PieceKind.whiteKnight]!),
@@ -138,7 +140,9 @@ class _CoachAvatar extends StatelessWidget {
 
 /// A raised rounded box with a small tail pointing at the avatar.
 class _BubblePainter extends CustomPainter {
-  const _BubblePainter();
+  const _BubblePainter(this.colors);
+
+  final AppColors colors;
 
   static const _tail = 8.0;
 
@@ -154,15 +158,15 @@ class _BubblePainter extends CustomPainter {
       ..lineTo(0, 22)
       ..lineTo(_tail, 30)
       ..close();
-    canvas.drawPath(path, Paint()..color = AppColors.raised);
+    canvas.drawPath(path, Paint()..color = colors.raised);
     canvas.drawRRect(
       body,
       Paint()
-        ..color = AppColors.hairline
+        ..color = colors.hairline
         ..style = PaintingStyle.stroke,
     );
   }
 
   @override
-  bool shouldRepaint(_BubblePainter oldDelegate) => false;
+  bool shouldRepaint(_BubblePainter old) => old.colors != colors;
 }

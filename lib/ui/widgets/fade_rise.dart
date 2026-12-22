@@ -93,7 +93,7 @@ class PlayerAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = imageUrl;
-    if (url == null) return ExcludeSemantics(child: _box());
+    if (url == null) return ExcludeSemantics(child: _box(context));
     return ExcludeSemantics(
       child: ClipRRect(
         borderRadius: BorderRadius.circular(size * 0.25),
@@ -104,7 +104,7 @@ class PlayerAvatar extends StatelessWidget {
           fit: BoxFit.cover,
           cacheWidth: (size * 3).round(),
           frameBuilder: (context, child, frame, sync) => frame == null
-              ? _box()
+              ? _box(context)
               : sync
               ? child
               : TweenAnimationBuilder<double>(
@@ -113,20 +113,20 @@ class PlayerAvatar extends StatelessWidget {
                   curve: appCurve,
                   builder: (context, v, _) => Opacity(opacity: v, child: child),
                 ),
-          errorBuilder: (context, error, stack) => _box(),
+          errorBuilder: (context, error, stack) => _box(context),
         ),
       ),
     );
   }
 
-  Widget _box() => Container(
+  Widget _box(BuildContext context) => Container(
     width: size,
     height: size,
     alignment: Alignment.center,
     decoration: BoxDecoration(
-      color: white ? AppColors.evalLight : AppColors.evalDark,
+      color: white ? context.colors.evalLight : context.colors.evalDark,
       borderRadius: BorderRadius.circular(size * 0.25),
-      border: Border.all(color: AppColors.hairline),
+      border: Border.all(color: context.colors.hairline),
     ),
     child: Text(
       name.isEmpty ? '?' : name.characters.first.toUpperCase(),
@@ -135,7 +135,7 @@ class PlayerAvatar extends StatelessWidget {
         fontSize: size * 0.46,
         fontWeight: FontWeight.w600,
         height: 1,
-        color: white ? AppColors.page : AppColors.text,
+        color: white ? context.colors.onEvalLight : context.colors.onEvalDark,
       ),
     ),
   );
@@ -151,14 +151,14 @@ class TitleBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
     decoration: BoxDecoration(
-      color: AppColors.accent,
+      color: context.colors.accent,
       borderRadius: BorderRadius.circular(4),
     ),
     child: Text(
       title,
       textScaler: TextScaler.noScaling,
-      style: const TextStyle(
-        color: AppColors.onAccent,
+      style: TextStyle(
+        color: context.colors.onAccent,
         fontSize: 11,
         fontWeight: FontWeight.w700,
         height: 1.2,

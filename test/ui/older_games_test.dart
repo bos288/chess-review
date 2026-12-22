@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:chess_review/chesscom/chesscom_api.dart';
 import 'package:chess_review/chesscom/models.dart';
 import 'package:chess_review/providers.dart';
-import 'package:chess_review/ui/games/games_screen.dart';
+import 'package:chess_review/ui/games/game_list.dart';
 import 'package:chess_review/ui/games/older_games.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

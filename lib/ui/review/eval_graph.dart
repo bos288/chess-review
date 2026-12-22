@@ -14,6 +14,7 @@ class EvalGraph extends StatelessWidget {
     required this.current,
     required this.onSelect,
     this.height = 64,
+    this.radius = 8,
   });
 
   /// White's expected points at each position; null where not evaluated.
@@ -24,6 +25,9 @@ class EvalGraph extends StatelessWidget {
   final int current;
   final ValueChanged<int> onSelect;
   final double height;
+
+  /// Corner radius; 0 where the graph is part of a larger shape.
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
@@ -43,15 +47,24 @@ class EvalGraph extends StatelessWidget {
           child: Semantics(
             label: 'Evaluation graph',
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(radius),
               // The marker glides to the selected position.
               child: TweenAnimationBuilder<double>(
                 tween: Tween(end: current.toDouble()),
                 duration: AppDurations.swap,
                 curve: appCurve,
                 builder: (context, cursor, _) => CustomPaint(
+                  // White's side would run into a light page.
+                  foregroundPainter: radius == 0
+                      ? null
+                      : _OutlinePainter(radius, context.colors.hairline),
                   size: Size(width, height),
-                  painter: _GraphPainter(whiteWins, markers, cursor),
+                  painter: _GraphPainter(
+                    whiteWins,
+                    markers,
+                    cursor,
+                    context.colors,
+                  ),
                 ),
               ),
             ),
@@ -63,8 +76,9 @@ class EvalGraph extends StatelessWidget {
 }
 
 class _GraphPainter extends CustomPainter {
-  _GraphPainter(this.wins, this.markers, this.cursor);
+  _GraphPainter(this.wins, this.markers, this.cursor, this.colors);
 
+  final AppColors colors;
   final List<double?> wins;
   final Map<int, Color> markers;
   final double cursor;
@@ -72,7 +86,7 @@ class _GraphPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
-    canvas.drawRect(Offset.zero & size, Paint()..color = AppColors.evalDark);
+    canvas.drawRect(Offset.zero & size, Paint()..color = colors.evalDark);
     final n = wins.length;
     if (n == 0) return;
     double x(num i) => n == 1 ? 0 : w * i / (n - 1);
@@ -91,7 +105,7 @@ class _GraphPainter extends CustomPainter {
     area
       ..lineTo(points.last.dx, h)
       ..close();
-    canvas.drawPath(area, Paint()..color = AppColors.evalLight);
+    canvas.drawPath(area, Paint()..color = colors.evalLight);
     canvas.drawLine(
       Offset(0, h / 2),
       Offset(w, h / 2),
@@ -103,17 +117,40 @@ class _GraphPainter extends CustomPainter {
       Offset(cx, 0),
       Offset(cx, h),
       Paint()
-        ..color = AppColors.accent
+        ..color = colors.accent
         ..strokeWidth = 2,
     );
     for (final e in markers.entries) {
       if (e.key < 0 || e.key >= n) continue;
-      canvas.drawCircle(points[e.key], 4.5, Paint()..color = AppColors.page);
+      canvas.drawCircle(points[e.key], 4.5, Paint()..color = colors.page);
       canvas.drawCircle(points[e.key], 3.5, Paint()..color = e.value);
     }
   }
 
   @override
   bool shouldRepaint(_GraphPainter old) =>
+      old.colors != colors ||
       old.wins != wins || old.markers != markers || old.cursor != cursor;
+}
+
+class _OutlinePainter extends CustomPainter {
+  _OutlinePainter(this.radius, this.color);
+
+  final double radius;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      (Offset.zero & size).deflate(0.5),
+      Radius.circular(radius),
+    ),
+    Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke,
+  );
+
+  @override
+  bool shouldRepaint(_OutlinePainter old) =>
+      old.radius != radius || old.color != color;
 }

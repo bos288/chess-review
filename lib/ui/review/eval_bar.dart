@@ -7,9 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/database.dart';
 import '../theme/app_theme.dart';
 
-const evalLight = AppColors.evalLight;
-const evalDark = AppColors.evalDark;
-
 class EvalBar extends StatelessWidget {
   const EvalBar({
     super.key,
@@ -29,6 +26,7 @@ class EvalBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppColors(:evalLight, :evalDark) = context.colors;
     return Semantics(
       label: 'Evaluation $text',
       child: TweenAnimationBuilder<double>(
@@ -43,14 +41,14 @@ class EvalBar extends StatelessWidget {
             height: height,
             child: Stack(
               children: [
-                const Positioned.fill(child: ColoredBox(color: evalDark)),
+                Positioned.fill(child: ColoredBox(color: evalDark)),
                 Positioned(
                   left: 0,
                   right: 0,
                   top: whiteAtBottom ? null : 0,
                   bottom: whiteAtBottom ? 0 : null,
                   height: height * w,
-                  child: const ColoredBox(color: evalLight),
+                  child: ColoredBox(color: evalLight),
                 ),
                 Positioned(
                   left: 1,

@@ -14,6 +14,59 @@ String formatDate(DateTime t) {
   return '${l.day} ${_months[l.month - 1]} ${l.year}';
 }
 
+/// "Today", "Yesterday" or "12 Dec 2026", in local time.
+String formatDay(DateTime t, {DateTime? now}) {
+  DateTime day(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+  final ago = day(
+    (now ?? DateTime.now()).toLocal(),
+  ).difference(day(t.toLocal())).inDays;
+  return switch (ago) {
+    0 => 'Today',
+    1 => 'Yesterday',
+    _ => formatDate(t),
+  };
+}
+
+/// One player's score as in a tournament table: 1, 0 or ½.
+String formatScore(Outcome o) => switch (o) {
+  Outcome.win => '1',
+  Outcome.loss => '0',
+  Outcome.draw => '½',
+};
+
+/// Points from several games: "0", "½", "2", "2½".
+String formatPoints(Iterable<Outcome> results) {
+  var halves = 0;
+  for (final o in results) {
+    halves += switch (o) {
+      Outcome.win => 2,
+      Outcome.draw => 1,
+      Outcome.loss => 0,
+    };
+  }
+  final whole = halves ~/ 2;
+  if (halves.isEven) return '$whole';
+  return whole == 0 ? '½' : '$whole½';
+}
+
+/// How the game ended, from chess.com's result codes; null if unknown.
+String? endReason(ChessComGame g) {
+  final code = g.white.result == 'win' ? g.black.result : g.white.result;
+  return switch (code) {
+    'checkmated' => 'Checkmate',
+    'resigned' => 'Resignation',
+    'timeout' => 'Time',
+    'abandoned' => 'Abandoned',
+    'agreed' => 'Agreement',
+    'repetition' => 'Repetition',
+    'stalemate' => 'Stalemate',
+    'insufficient' => 'Insufficient material',
+    '50move' => '50-move rule',
+    'timevsinsufficient' => 'Time',
+    _ => null,
+  };
+}
+
 /// chess.com time controls: "180" → "3 min", "180+2" → "3+2",
 /// "1/86400" → "1 day", "600+5" → "10+5", "30" → "30 s".
 String formatTimeControl(String tc) {

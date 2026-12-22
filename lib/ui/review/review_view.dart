@@ -184,10 +184,11 @@ class _ReviewViewState extends State<ReviewView> {
     };
   }
 
-  EvalGraph _graph({required double height}) {
+  EvalGraph _graph({required double height, double radius = 8}) {
     final review = widget.review;
     return EvalGraph(
       height: height,
+      radius: radius,
       whiteWins: [for (var p = 0; p <= _g.plyCount; p++) _whiteWin(p)],
       markers: {
         if (review != null)
@@ -246,15 +247,33 @@ class _ReviewViewState extends State<ReviewView> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       children: [
-        _graph(height: 88),
+        // Both players and the graph under them, one White and Black slab.
+        Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14)),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: context.colors.hairline),
+          ),
+          child: Column(
+            children: [
+              PlayersSlab(
+                white: widget.game.white,
+                black: widget.game.black,
+                whiteProfile: _profile(widget.game.white),
+                blackProfile: _profile(widget.game.black),
+                whiteAccuracy: review?.white.accuracy,
+                blackAccuracy: review?.black.accuracy,
+              ),
+              const SizedBox(height: 2),
+              _graph(height: 104, radius: 0),
+            ],
+          ),
+        ),
         const SizedBox(height: 16),
         if (hasData)
           SummaryCard(
             review: review,
-            white: widget.game.white,
-            black: widget.game.black,
-            whiteProfile: _profile(widget.game.white),
-            blackProfile: _profile(widget.game.black),
             openingName: review.opening?.name ?? widget.game.openingName,
           )
         else
@@ -511,12 +530,12 @@ class _ReviewViewState extends State<ReviewView> {
       children: [
         FilledButton.tonalIcon(
           onPressed: () => _go(0),
-          icon: const Icon(Icons.insights_rounded, size: 20),
+          icon: const Icon(Icons.bar_chart_rounded, size: 20),
           label: const Text('Summary'),
           style: FilledButton.styleFrom(
             minimumSize: const Size(0, 48),
-            backgroundColor: AppColors.raised,
-            foregroundColor: AppColors.text,
+            backgroundColor: context.colors.raised,
+            foregroundColor: context.colors.text,
           ),
         ),
         const Spacer(),
@@ -560,9 +579,9 @@ class _StepButton extends StatelessWidget {
     onPressed: onPressed,
     icon: Icon(icon, size: 28),
     style: IconButton.styleFrom(
-      backgroundColor: AppColors.raised,
-      foregroundColor: AppColors.text,
-      disabledBackgroundColor: AppColors.card,
+      backgroundColor: context.colors.raised,
+      foregroundColor: context.colors.text,
+      disabledBackgroundColor: context.colors.card,
       minimumSize: const Size(40, 40),
       fixedSize: const Size(40, 40),
       padding: EdgeInsets.zero,
@@ -586,9 +605,9 @@ class _BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: AppColors.deepest,
-      border: Border(top: BorderSide(color: AppColors.hairline)),
+    decoration: BoxDecoration(
+      color: context.colors.deepest,
+      border: Border(top: BorderSide(color: context.colors.hairline)),
     ),
     child: SafeArea(
       top: false,
@@ -661,7 +680,7 @@ class _PlayerStrip extends StatelessWidget {
             Text(
               '${player.rating}',
               style: text.bodySmall?.copyWith(
-                color: AppColors.textMuted,
+                color: context.colors.textMuted,
                 fontFeatures: tabular,
               ),
             ),
@@ -679,7 +698,7 @@ class _PlayerStrip extends StatelessWidget {
               Text(
                 '+$lead',
                 style: text.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: context.colors.textSecondary,
                   fontFeatures: tabular,
                 ),
               ),

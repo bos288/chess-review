@@ -1,7 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'chesscom/models.dart';
+import 'data/settings_store.dart';
+import 'providers.dart';
 import 'ui/debug/engine_debug_screen.dart';
 import 'ui/games/games_screen.dart';
 import 'ui/games/older_games.dart';
@@ -59,25 +62,32 @@ GoRouter _buildRouter(String initialLocation) => GoRouter(
   ],
 );
 
-class ChessReviewApp extends StatefulWidget {
+class ChessReviewApp extends ConsumerStatefulWidget {
   const ChessReviewApp({super.key, this.initialLocation = '/welcome'});
 
   final String initialLocation;
 
   @override
-  State<ChessReviewApp> createState() => _ChessReviewAppState();
+  ConsumerState<ChessReviewApp> createState() => _ChessReviewAppState();
 }
 
-class _ChessReviewAppState extends State<ChessReviewApp> {
+class _ChessReviewAppState extends ConsumerState<ChessReviewApp> {
   late final _router = _buildRouter(widget.initialLocation);
+  static final _light = buildAppTheme(AppColors.light);
+  static final _dark = buildAppTheme();
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      // Placeholder name until M10. One dark theme: graphite and orange.
+      // Placeholder name until M10.
       title: 'Chess Review',
-      theme: buildAppTheme(),
-      themeMode: ThemeMode.dark,
+      theme: _light,
+      darkTheme: _dark,
+      themeMode: switch (ref.watch(settingsProvider).value?.themeMode) {
+        AppThemeMode.light => ThemeMode.light,
+        AppThemeMode.dark => ThemeMode.dark,
+        AppThemeMode.system || null => ThemeMode.system,
+      },
       routerConfig: _router,
     );
   }

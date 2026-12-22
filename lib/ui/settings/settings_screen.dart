@@ -1,4 +1,4 @@
-/// Settings: storage limit and usage, clearing saved data, move sounds,
+/// Settings: light or dark theme, storage limit and usage, clearing saved data, move sounds,
 /// engine threads.
 library;
 
@@ -11,6 +11,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/settings_store.dart';
 import '../../data/storage_manager.dart';
 import '../../providers.dart';
+import '../theme/app_theme.dart';
+import '../widgets/section_card.dart';
 
 final _usageProvider = FutureProvider.autoDispose<StorageUsage>(
   (ref) => ref.watch(storageManagerProvider).usage(),
@@ -40,93 +42,225 @@ class SettingsScreen extends ConsumerWidget {
       body: settings == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               children: [
-                ListTile(title: Text('Storage', style: text.titleMedium)),
-                ListTile(
-                  title: const Text('Used'),
-                  subtitle: Text(
-                    usage == null
-                        ? '…'
-                        : '${_mb(usage.totalBytes)} of ${settings.storageLimitMb} MB '
-                              '(games ${_mb(usage.archiveBytes)}, '
-                              'analyses ${_mb(usage.analysisBytes)})',
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: SegmentedButton<int>(
-                    showSelectedIcon: false,
-                    segments: [
-                      for (final mb in storageLimitChoices)
-                        ButtonSegment(
-                          value: mb,
-                          label: Text(
-                            mb >= 1000 ? '${mb ~/ 1000} GB' : '$mb MB',
+                SectionCard(
+                  title: 'Appearance',
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: SegmentedButton<AppThemeMode>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment(
+                            value: AppThemeMode.system,
+                            label: Text('System'),
                           ),
-                        ),
-                    ],
-                    selected: {settings.storageLimitMb},
-                    onSelectionChanged: (v) async {
-                      await ref
-                          .read(settingsStoreProvider)
-                          .setStorageLimitMb(v.single);
-                      await changed();
-                    },
-                  ),
+                          ButtonSegment(
+                            value: AppThemeMode.light,
+                            label: Text('Light'),
+                          ),
+                          ButtonSegment(
+                            value: AppThemeMode.dark,
+                            label: Text('Dark'),
+                          ),
+                        ],
+                        selected: {settings.themeMode},
+                        onSelectionChanged: (v) async {
+                          await ref
+                              .read(settingsStoreProvider)
+                              .setThemeMode(v.single);
+                          ref.invalidate(settingsProvider);
+                        },
+                      ),
+                    ),
+                  ],
                 ),
-                const ListTile(
-                  dense: true,
-                  subtitle: Text(
-                    'Over the limit, the least recently used saved games are '
-                    'removed first, then analyses. Starred games and '
-                    'unfinished analyses are always kept.',
-                  ),
+                SectionCard(
+                  title: 'Storage',
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: _Usage(
+                        usage: usage,
+                        limitMb: settings.storageLimitMb,
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text('Limit', style: text.titleSmall),
+                          const SizedBox(height: 12),
+                          SegmentedButton<int>(
+                            showSelectedIcon: false,
+                            segments: [
+                              for (final mb in storageLimitChoices)
+                                ButtonSegment(
+                                  value: mb,
+                                  label: Text(
+                                    mb >= 1000 ? '${mb ~/ 1000} GB' : '$mb MB',
+                                    maxLines: 1,
+                                    softWrap: false,
+                                  ),
+                                ),
+                            ],
+                            selected: {settings.storageLimitMb},
+                            onSelectionChanged: (v) async {
+                              await ref
+                                  .read(settingsStoreProvider)
+                                  .setStorageLimitMb(v.single);
+                              await changed();
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Over the limit, the least recently used game '
+                            'lists are removed first, then analyses. Starred '
+                            'games and unfinished analyses are always kept.',
+                            style: text.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    ListTile(
+                      title: const Text('Clear saved game lists'),
+                      subtitle: const Text(
+                        'Analyses are kept; game lists are fetched again',
+                      ),
+                      trailing: const Icon(Icons.delete_outline_rounded),
+                      onTap: () async {
+                        await ref.read(storageManagerProvider).clearArchives();
+                        ref.invalidate(_usageProvider);
+                      },
+                    ),
+                  ],
                 ),
-                ListTile(
-                  leading: const Icon(Icons.delete_sweep_outlined),
-                  title: const Text('Clear saved game lists'),
-                  subtitle: const Text(
-                    'Analyses are kept; game lists are fetched again.',
-                  ),
-                  onTap: () async {
-                    await ref.read(storageManagerProvider).clearArchives();
-                    ref.invalidate(_usageProvider);
-                  },
+                SectionCard(
+                  title: 'Review',
+                  children: [
+                    SwitchListTile(
+                      title: const Text('Move sounds'),
+                      subtitle: const Text('When stepping through a review'),
+                      value: settings.moveSounds,
+                      onChanged: (on) async {
+                        await ref.read(settingsStoreProvider).setMoveSounds(on);
+                        ref.invalidate(settingsProvider);
+                      },
+                    ),
+                  ],
                 ),
-                const Divider(),
-                SwitchListTile(
-                  title: const Text('Move sounds'),
-                  subtitle: const Text('When stepping through a review'),
-                  value: settings.moveSounds,
-                  onChanged: (on) async {
-                    await ref.read(settingsStoreProvider).setMoveSounds(on);
-                    ref.invalidate(settingsProvider);
-                  },
-                ),
-                const Divider(),
-                ListTile(title: Text('Engine', style: text.titleMedium)),
-                ListTile(
-                  title: const Text('Threads'),
-                  subtitle: Text(
-                    'Auto uses up to 4 on phones with 8 or more cores. '
-                    'This phone has ${Platform.numberOfProcessors} cores.',
-                  ),
-                  trailing: DropdownButton<int?>(
-                    value: settings.threads,
-                    items: const [
-                      DropdownMenuItem(value: null, child: Text('Auto')),
-                      DropdownMenuItem(value: 1, child: Text('1')),
-                      DropdownMenuItem(value: 2, child: Text('2')),
-                      DropdownMenuItem(value: 4, child: Text('4')),
-                    ],
-                    onChanged: (v) async {
-                      await ref.read(settingsStoreProvider).setThreads(v);
-                      unawaited(changed());
-                    },
-                  ),
+                SectionCard(
+                  title: 'Engine',
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text('Threads', style: text.titleSmall),
+                          const SizedBox(height: 12),
+                          SegmentedButton<int?>(
+                            showSelectedIcon: false,
+                            segments: const [
+                              ButtonSegment(value: null, label: Text('Auto')),
+                              ButtonSegment(value: 1, label: Text('1')),
+                              ButtonSegment(value: 2, label: Text('2')),
+                              ButtonSegment(value: 4, label: Text('4')),
+                            ],
+                            selected: {settings.threads},
+                            onSelectionChanged: (v) async {
+                              await ref
+                                  .read(settingsStoreProvider)
+                                  .setThreads(v.single);
+                              unawaited(changed());
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Auto uses up to 4 on phones with 8 or more '
+                            'cores. This phone has '
+                            '${Platform.numberOfProcessors}.',
+                            style: text.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
+    );
+  }
+}
+
+/// Space used against the limit: a bar with its two parts named below.
+class _Usage extends StatelessWidget {
+  const _Usage({required this.usage, required this.limitMb});
+
+  /// Null while it is being measured.
+  final StorageUsage? usage;
+  final int limitMb;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final archives = usage?.archiveBytes ?? 0;
+    final analyses = usage?.analysisBytes ?? 0;
+
+    Widget part(Color colour, String name, int bytes) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: colour,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          usage == null ? name : '$name ${_mb(bytes)}',
+          style: text.bodySmall?.copyWith(fontFeatures: tabular),
+        ),
+      ],
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(
+              usage == null ? '…' : _mb(usage!.totalBytes),
+              style: displayStyle(24),
+            ),
+            const SizedBox(width: 8),
+            Text('of $limitMb MB used', style: text.bodySmall),
+          ],
+        ),
+        const SizedBox(height: 12),
+        PartsBar(
+          parts: [
+            (archives, context.colors.textMuted),
+            (analyses, context.colors.accent),
+          ],
+          total: limitMb * 1024 * 1024,
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 20,
+          runSpacing: 4,
+          children: [
+            part(context.colors.textMuted, 'Game lists', archives),
+            part(context.colors.accent, 'Analyses', analyses),
+          ],
+        ),
+      ],
     );
   }
 }

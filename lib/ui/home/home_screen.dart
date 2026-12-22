@@ -72,30 +72,32 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Chess Review')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        padding: const EdgeInsets.only(bottom: 32),
         children: [
           const FadeRise(child: _HeroBoard()),
-          const SizedBox(height: 24),
-          FadeRise(
+          const SizedBox(height: 20),
+          _Inset(
             index: 1,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Review your chess.com games', style: text.headlineSmall),
-                const SizedBox(height: 8),
+                Text(
+                  'See where your chess.com games were won and lost',
+                  style: text.headlineSmall,
+                ),
+                const SizedBox(height: 12),
                 Text(
                   'Stockfish checks every move on this phone, marks the '
-                  'mistakes and gives each player an accuracy. Start with '
-                  'your chess.com username.',
+                  'mistakes and gives each player an accuracy.',
                   style: text.bodyLarge?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: context.colors.textSecondary,
                   ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 24),
-          FadeRise(
+          _Inset(
             index: 2,
             child: ValueListenableBuilder(
               valueListenable: _username,
@@ -140,8 +142,26 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   }
 }
 
+/// Page margins around everything but the board, with the entrance.
+class _Inset extends StatelessWidget {
+  const _Inset({required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => FadeRise(
+    index: index,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: child,
+    ),
+  );
+}
+
 /// What a review looks like: Legall's mate after 5. Nxe5, a brilliant
-/// queen sacrifice, with its badge on the board.
+/// queen sacrifice, with its badge. The board is larger than the screen, so
+/// it runs off both sides, and it fades into the page below.
 class _HeroBoard extends StatelessWidget {
   const _HeroBoard();
 
@@ -151,42 +171,66 @@ class _HeroBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final height = (MediaQuery.sizeOf(context).height * 0.36).clamp(
+      200.0,
+      360.0,
+    );
     return LayoutBuilder(
       builder: (context, c) {
-        final size = math.min(c.maxWidth, 280.0).floorToDouble();
+        final size = math.max(c.maxWidth * 1.25, height * 1.3).floorToDouble();
         final sq = size / 8;
-        final b = (sq * 0.6).clamp(18.0, 26.0);
-        return Column(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: SizedBox.square(
-                dimension: size,
-                child: Stack(
-                  children: [
-                    StaticChessboard(
-                      size: size,
-                      orientation: Side.white,
-                      fen: _fen,
-                      lastMove: Move.parse('f3e5'),
-                      settings: const StaticChessboardSettings(
-                        colorScheme: slateBoard,
-                        enableCoordinates: false,
-                      ),
+        final badge = sq * 0.5;
+        // e5 (file 4, rank 4 from White's side) sits mid-screen.
+        final left = (c.maxWidth / 2 - 4.5 * sq).clamp(c.maxWidth - size, 0.0);
+        final top = (height / 2 - 3.5 * sq).clamp(height - size, 0.0);
+        return SizedBox(
+          height: height,
+          child: Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
+              Positioned(
+                left: left,
+                top: top,
+                child: ExcludeSemantics(
+                  child: StaticChessboard(
+                    size: size,
+                    orientation: Side.white,
+                    fen: _fen,
+                    lastMove: Move.parse('f3e5'),
+                    settings: const StaticChessboardSettings(
+                      colorScheme: slateBoard,
+                      enableCoordinates: false,
                     ),
-                    // e5: file 4, rank 4 from White's side.
-                    Positioned(
-                      left: 5 * sq - b * 0.7,
-                      top: 3 * sq - b * 0.3,
-                      child: LabelBadge(MoveLabel.brilliant, size: b),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text('5. Nxe5, Legall\'s queen sacrifice', style: text.labelMedium),
-          ],
+              Positioned(
+                left: left + 5 * sq - badge * 0.7,
+                top: top + 3 * sq - badge * 0.3,
+                child: LabelBadge(MoveLabel.brilliant, size: badge),
+              ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0.6, 0.95],
+                      colors: [context.colors.page.withValues(alpha: 0), context.colors.page],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 20,
+                bottom: 0,
+                child: Text(
+                  '5. Nxe5, Legall\'s queen sacrifice',
+                  style: text.bodySmall,
+                ),
+              ),
+            ],
+          ),
         );
       },
     );

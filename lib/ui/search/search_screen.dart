@@ -127,35 +127,34 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 72,
         titleSpacing: 0,
         title: TextField(
           controller: _query,
           autofocus: true,
           autocorrect: false,
           textInputAction: TextInputAction.search,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'chess.com username',
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
-            filled: false,
+            prefixIcon: const Icon(Icons.search_rounded),
+            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            suffixIcon: _query.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear',
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () {
+                      _query.clear();
+                      _changed('');
+                    },
+                  ),
           ),
           onChanged: _changed,
           onSubmitted: (v) {
             if (validUsername.hasMatch(v.trim())) _open(v.trim());
           },
         ),
-        actions: [
-          if (_query.text.isNotEmpty)
-            IconButton(
-              tooltip: 'Clear',
-              icon: const Icon(Icons.close_rounded),
-              onPressed: () {
-                _query.clear();
-                _changed('');
-              },
-            ),
-        ],
+        actions: const [SizedBox(width: 16)],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
@@ -164,7 +163,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             _section(text, 'Player'),
             switch (_lookup!) {
               _Looking() => ListTile(
-                leading: PlayerAvatar(name: _looked, white: false, size: 36),
+                leading: PlayerAvatar(name: _looked, white: false, size: 40),
                 title: Text(_looked),
                 subtitle: const Text('Looking up…'),
               ),
@@ -205,7 +204,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     : 'Usernames are 3 to 25 letters, digits, _ or -',
                 textAlign: TextAlign.center,
                 style: text.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: context.colors.textSecondary,
                 ),
               ),
             ),
@@ -215,8 +214,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   Widget _section(TextTheme text, String title) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-    child: Text(title, style: text.labelMedium),
+    padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+    child: Text(title, style: text.titleSmall),
   );
 }
 
@@ -241,11 +240,11 @@ class _PlayerRow extends StatelessWidget {
     return ListTile(
       onTap: onTap,
       leading: p == null
-          ? ProfileAvatar(username: name, size: 36)
+          ? ProfileAvatar(username: name, size: 40)
           : PlayerAvatar(
               name: name,
               white: false,
-              size: 36,
+              size: 40,
               imageUrl: p.avatarUrl,
             ),
       title: Row(

@@ -1,5 +1,5 @@
-/// The game summary: opening, each player's accuracy and label counts,
-/// laid out like chess.com's Game Review in our own colours.
+/// The game summary: the two players with score and accuracy, the opening,
+/// and the label counts.
 library;
 
 import 'dart:math' as math;
@@ -9,13 +9,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../analysis/classifier.dart';
 import '../../analysis/game_review.dart';
 import '../../chesscom/models.dart';
+import '../format.dart';
 import '../theme/app_theme.dart';
 import '../widgets/fade_rise.dart';
 import 'move_labels.dart';
 
 export 'move_labels.dart' show LabelBadge;
-
-const _column = 76.0;
 
 /// The summary always lists labels in this order (MoveLabel's); these are
 /// hidden until the arrow is opened.
@@ -26,24 +25,141 @@ const _moreLabels = {
   MoveLabel.inaccuracy,
 };
 
-const _rowHeight = 32.0;
+const _rowHeight = 36.0;
 
-class SummaryCard extends StatefulWidget {
-  const SummaryCard({
+/// The two players side by side, White on the light half and Black on the
+/// dark one: name, rating, score and accuracy.
+class PlayersSlab extends StatelessWidget {
+  const PlayersSlab({
     super.key,
-    required this.review,
     required this.white,
     required this.black,
     this.whiteProfile,
     this.blackProfile,
-    required this.openingName,
+    this.whiteAccuracy,
+    this.blackAccuracy,
   });
 
-  final GameReview review;
   final Player white;
   final Player black;
   final PlayerProfile? whiteProfile;
   final PlayerProfile? blackProfile;
+
+  /// Null until enough of the game is analysed.
+  final double? whiteAccuracy;
+  final double? blackAccuracy;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: _Half(white, whiteProfile, whiteAccuracy, light: true)),
+      const SizedBox(width: 2),
+      Expanded(child: _Half(black, blackProfile, blackAccuracy, light: false)),
+    ],
+  );
+}
+
+class _Half extends StatelessWidget {
+  const _Half(this.player, this.profile, this.accuracy, {required this.light});
+
+  final Player player;
+  final PlayerProfile? profile;
+  final double? accuracy;
+  final bool light;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final ink = light ? context.colors.onEvalLight : context.colors.onEvalDark;
+    final quiet = light
+        ? context.colors.onEvalLightMuted
+        : context.colors.onEvalDarkMuted;
+    final figure = displayStyle(36, color: ink);
+    return Container(
+      color: light ? context.colors.evalLight : context.colors.evalDark,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              PlayerAvatar(
+                name: player.username,
+                // The other shade, so the initial shows on its own half.
+                white: !light,
+                size: 36,
+                imageUrl: profile?.avatarUrl,
+              ),
+              const Spacer(),
+              Text(
+                formatScore(player.outcome),
+                semanticsLabel: switch (player.outcome) {
+                  Outcome.win => 'Won',
+                  Outcome.loss => 'Lost',
+                  Outcome.draw => 'Drew',
+                },
+                style: displayStyle(24, color: quiet),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              if (profile?.title case final title?) ...[
+                TitleBadge(title),
+                const SizedBox(width: 4),
+              ],
+              Flexible(
+                child: Text(
+                  player.username,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleSmall?.copyWith(color: ink),
+                ),
+              ),
+              if (profile?.country case final c?
+                  when CountryFlag.emoji(c) != null) ...[
+                const SizedBox(width: 4),
+                CountryFlag(c, size: 12),
+              ],
+            ],
+          ),
+          Text(
+            '${player.rating}',
+            style: text.bodySmall?.copyWith(
+              color: quiet,
+              fontFeatures: tabular,
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (accuracy case final value?)
+            // Counts up when it first appears.
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: value),
+              duration: const Duration(milliseconds: 700),
+              curve: appCurve,
+              builder: (context, v, _) =>
+                  Text(v.toStringAsFixed(1), style: figure),
+            )
+          else
+            Text('–', style: figure),
+          Text('Accuracy', style: text.bodySmall?.copyWith(color: quiet)),
+        ],
+      ),
+    );
+  }
+}
+
+/// The opening and how many moves of each kind the players made: White's
+/// counts on the left and Black's on the right, under their halves.
+class SummaryCard extends StatefulWidget {
+  const SummaryCard({
+    super.key,
+    required this.review,
+    required this.openingName,
+  });
+
+  final GameReview review;
   final String? openingName;
 
   @override
@@ -57,197 +173,78 @@ class _SummaryCardState extends State<SummaryCard> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final review = widget.review;
-    final openingName = widget.openingName;
 
-    Widget row(
-      Widget label,
-      Widget white,
-      Widget black, {
-      double height = 32,
-    }) => SizedBox(
-      height: height,
-      child: Row(
-        children: [
-          Expanded(child: label),
-          SizedBox(
-            width: _column,
-            child: Center(child: white),
-          ),
-          SizedBox(
-            width: _column,
-            child: Center(child: black),
-          ),
-        ],
+    Widget count(MoveLabel label, int n) => SizedBox(
+      width: 56,
+      child: Text(
+        '$n',
+        textAlign: TextAlign.center,
+        style: text.titleMedium?.copyWith(
+          fontFeatures: tabular,
+          fontWeight: FontWeight.w600,
+          color: n == 0
+              ? context.colors.textMuted
+              : legibleOn(label.color, context.colors.page),
+        ),
       ),
     );
 
-    Widget player(Player p, PlayerProfile? profile, bool white) => Column(
-      mainAxisSize: MainAxisSize.min,
+    Widget labelRow(MoveLabel label) => Row(
       children: [
-        PlayerAvatar(
-          name: p.username,
-          white: white,
-          size: 36,
-          imageUrl: profile?.avatarUrl,
-        ),
-        const SizedBox(height: 4),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (profile?.title case final title?) ...[
-              TitleBadge(title),
-              const SizedBox(width: 4),
-            ],
-            Flexible(
-              child: Text(
-                p.username,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: text.bodySmall,
-              ),
-            ),
-            if (profile?.country case final c?
-                when CountryFlag.emoji(c) != null) ...[
-              const SizedBox(width: 4),
-              CountryFlag(c, size: 12),
-            ],
-          ],
-        ),
-        Text(
-          '${p.rating}',
-          style: text.labelSmall?.copyWith(
-            color: AppColors.textMuted,
-            fontFeatures: tabular,
-          ),
-        ),
-      ],
-    );
-
-    Widget count(MoveLabel label, int n) => Text(
-      '$n',
-      style: text.bodyMedium?.copyWith(
-        fontFeatures: tabular,
-        fontWeight: FontWeight.w500,
-        color: n == 0 ? AppColors.textMuted : label.color,
-      ),
-    );
-
-    Widget labelRow(MoveLabel label) => row(
-      Row(
-        children: [
-          LabelBadge(label, size: 20),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              label.title,
-              overflow: TextOverflow.ellipsis,
-              maxLines: 1,
-              style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
-            ),
-          ),
-        ],
-      ),
-      count(label, review.white.count(label)),
-      count(label, review.black.count(label)),
-    );
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 8, 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (openingName != null) ...[
-              Row(
+        count(label, review.white.count(label)),
+        Expanded(
+          child: Center(
+            // One width for all, so badges and names line up.
+            child: SizedBox(
+              width: 120,
+              child: Row(
                 children: [
-                  const Icon(
-                    Icons.menu_book_rounded,
-                    size: 16,
-                    color: AppColors.textMuted,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
+                  LabelBadge(label, size: 22),
+                  const SizedBox(width: 12),
+                  Flexible(
                     child: Text(
-                      openingName,
-                      maxLines: 2,
+                      label.title,
                       overflow: TextOverflow.ellipsis,
-                      style: text.bodySmall,
+                      maxLines: 1,
+                      style: text.bodyMedium,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-            ],
-            row(
-              const SizedBox(),
-              player(widget.white, widget.whiteProfile, true),
-              player(widget.black, widget.blackProfile, false),
-              height: 76,
             ),
-            const SizedBox(height: 8),
-            row(
-              Text('Accuracy', style: text.titleSmall),
-              _AccuracyBox(value: review.white.accuracy, white: true),
-              _AccuracyBox(value: review.black.accuracy, white: false),
-              height: 48,
-            ),
-            const Padding(
-              padding: EdgeInsets.only(top: 12, bottom: 4, right: 8),
-              child: Divider(),
-            ),
-            _LabelRows(more: _more, rowHeight: _rowHeight, builder: labelRow),
-            Center(
-              child: IconButton(
-                tooltip: _more ? 'Fewer move types' : 'All move types',
-                onPressed: () => setState(() => _more = !_more),
-                icon: AnimatedRotation(
-                  turns: _more ? 0.5 : 0,
-                  duration: AppDurations.swap,
-                  curve: appCurve,
-                  child: const Icon(Icons.keyboard_arrow_down_rounded),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+        count(label, review.black.count(label)),
+      ],
     );
-  }
-}
 
-/// A player's accuracy in a light (White) or dark (Black) box; the figure
-/// counts up when it first appears.
-class _AccuracyBox extends StatelessWidget {
-  const _AccuracyBox({required this.value, required this.white});
-
-  final double? value;
-  final bool white;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.titleMedium?.copyWith(
-      fontFeatures: tabular,
-      fontWeight: FontWeight.w600,
-      color: white ? AppColors.page : AppColors.text,
-    );
-    return Container(
-      width: 64,
-      height: 40,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: white ? AppColors.evalLight : AppColors.evalDark,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.hairline),
-      ),
-      child: value == null
-          ? Text('–', style: style)
-          : TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: value),
-              duration: const Duration(milliseconds: 700),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.openingName case final name?) ...[
+          Text(
+            name,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: text.bodyMedium?.copyWith(color: context.colors.textSecondary),
+          ),
+          const SizedBox(height: 12),
+        ],
+        _LabelRows(more: _more, rowHeight: _rowHeight, builder: labelRow),
+        Center(
+          child: IconButton(
+            tooltip: _more ? 'Fewer move types' : 'All move types',
+            onPressed: () => setState(() => _more = !_more),
+            icon: AnimatedRotation(
+              turns: _more ? 0.5 : 0,
+              duration: AppDurations.swap,
               curve: appCurve,
-              builder: (context, v, _) =>
-                  Text(v.toStringAsFixed(1), style: style),
+              child: const Icon(Icons.keyboard_arrow_down_rounded),
             ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -15,7 +15,8 @@ import '../../chesscom/models.dart';
 import '../../data/repositories/archive_repository.dart';
 import '../../providers.dart';
 import '../format.dart';
-import 'games_screen.dart';
+import '../theme/app_theme.dart';
+import 'game_list.dart';
 
 const _monthNames = [
   'January', 'February', 'March', 'April', 'May', 'June', 'July', //
@@ -34,19 +35,11 @@ class MonthsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(archiveMonthsProvider(username));
     return Scaffold(
-      appBar: AppBar(title: Text('$username · months')),
+      appBar: AppBar(title: const Text('Older games')),
       body: switch (state) {
         AsyncData(:final value) when value.isEmpty =>
           const Center(child: Text('No games yet.')),
-        AsyncData(:final value) => ListView.builder(
-            itemCount: value.length,
-            itemBuilder: (context, i) => ListTile(
-              leading: const Icon(Icons.calendar_month),
-              title: Text(monthName(value[i])),
-              onTap: () => context.push(
-                  '/games/$username/${value[i].year}/${value[i].month}'),
-            ),
-          ),
+        AsyncData(:final value) => _years(value),
         AsyncError(:final error) => Center(
             child: Padding(
               padding: const EdgeInsets.all(32),
@@ -60,6 +53,88 @@ class MonthsScreen extends ConsumerWidget {
           ),
         _ => const Center(child: CircularProgressIndicator()),
       },
+    );
+  }
+
+  /// A calendar per year, newest first; months without games are dimmed.
+  Widget _years(List<ArchiveMonth> months) {
+    final years = <int, Set<int>>{};
+    for (final m in months) {
+      years.putIfAbsent(m.year, () => {}).add(m.month);
+    }
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      children: [
+        for (final MapEntry(key: year, value: played) in years.entries) ...[
+          Text('$year', style: displayStyle(28)),
+          const SizedBox(height: 12),
+          for (var row = 0; row < 3; row++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                spacing: 8,
+                children: [
+                  for (var m = row * 4 + 1; m <= row * 4 + 4; m++)
+                    Expanded(
+                      child: _MonthCell(
+                        month: ArchiveMonth(year, m),
+                        username: username,
+                        played: played.contains(m),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 24),
+        ],
+      ],
+    );
+  }
+}
+
+class _MonthCell extends StatelessWidget {
+  const _MonthCell({
+    required this.month,
+    required this.username,
+    required this.played,
+  });
+
+  final ArchiveMonth month;
+  final String username;
+  final bool played;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Material(
+      color: played ? context.colors.control : Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: context.colors.hairline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: played
+            ? () => context.push(
+                '/games/$username/${month.year}/${month.month}',
+              )
+            : null,
+        child: SizedBox(
+          height: 52,
+          child: Center(
+            child: Text(
+              _monthNames[month.month - 1].substring(0, 3),
+              semanticsLabel:
+                  '${monthName(month)}${played ? '' : ', no games'}',
+              style: text.titleSmall?.copyWith(
+                color: played
+                    ? context.colors.text
+                    : context.colors.textMuted.withValues(alpha: 0.5),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -115,7 +190,7 @@ class _MonthGamesScreenState extends ConsumerState<MonthGamesScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: TextField(
               decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(Icons.search_rounded),
                 labelText: 'Opponent',
               ),
               onChanged: (v) => setState(() => _opponent = v),
@@ -125,7 +200,7 @@ class _MonthGamesScreenState extends ConsumerState<MonthGamesScreen> {
         SliverToBoxAdapter(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(children: [
               _chip('All', null),
               for (final c in TimeClass.values)
@@ -146,14 +221,12 @@ class _MonthGamesScreenState extends ConsumerState<MonthGamesScreen> {
             ),
           )
         else
-          SliverList.builder(
-            itemCount: games.length,
-            itemBuilder: (context, i) => GameTile(
-              game: games[i],
-              username: widget.username,
-              analysed: analysed.contains(games[i].id),
-            ),
+          GameSliver(
+            games: games,
+            username: widget.username,
+            analysed: analysed,
           ),
+        const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
       ],
     );
   }
@@ -284,7 +357,11 @@ class _FindGameDialogState extends ConsumerState<_FindGameDialog> {
           child: Text(_result != null ? 'Close' : 'Cancel'),
         ),
         if (!searching && _result == null)
-          FilledButton(onPressed: _find, child: const Text('Find')),
+          FilledButton(
+            onPressed: _find,
+            style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
+            child: const Text('Find'),
+          ),
       ],
     );
   }

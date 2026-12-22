@@ -150,7 +150,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                 child: Icon(
                   row.starred ? Icons.star_rounded : Icons.star_outline_rounded,
                   key: ValueKey(row.starred),
-                  color: row.starred ? AppColors.accent : null,
+                  color: row.starred ? context.colors.accent : null,
                 ),
               ),
               onPressed: () => ref
@@ -326,13 +326,13 @@ class _TestEngineNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    color: AppColors.raised,
+    color: context.colors.raised,
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
     child: Text(
       'Test engine: labels are rough on the emulator',
       textAlign: TextAlign.center,
       style: Theme.of(context).textTheme.labelSmall
-          ?.copyWith(color: AppColors.textSecondary),
+          ?.copyWith(color: context.colors.textSecondary),
     ),
   );
 }

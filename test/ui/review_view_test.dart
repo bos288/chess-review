@@ -99,7 +99,7 @@ IconButton button(WidgetTester tester, String tooltip) => tester.widget(
 void main() {
   testWidgets('opens on the summary page', (tester) async {
     await pumpReview(tester);
-    expect(find.text('Accuracy'), findsOneWidget);
+    expect(find.text('Accuracy'), findsNWidgets(2)); // one per player
     expect(find.text('alice'), findsWidgets);
     expect(find.text('Start review'), findsOneWidget);
     expect(find.byType(Chessboard), findsNothing);
@@ -166,7 +166,52 @@ void main() {
 
     await tester.tap(find.text('Summary'));
     await tester.pumpAndSettle();
-    expect(find.text('Accuracy'), findsOneWidget);
+    expect(find.text('Accuracy'), findsNWidgets(2)); // one per player
+  });
+
+  testWidgets('scrolling the move strip steps the board through the moves', (
+    tester,
+  ) async {
+    await pumpReview(tester);
+    await startReview(tester);
+    final strip = find.byType(MoveStrip);
+    int current() => tester.widget<MoveStrip>(strip).current;
+    double offCentre(String san) =>
+        (tester
+                    .getCenter(
+                      find.descendant(of: strip, matching: find.text(san)),
+                    )
+                    .dx -
+                tester.getCenter(strip).dx)
+            .abs();
+
+    // The board follows while the finger is still down, move by move.
+    final finger = await tester.startGesture(tester.getCenter(strip));
+    final seen = {current()};
+    for (var i = 0; i < 60; i++) {
+      await finger.moveBy(const Offset(-10, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+      seen.add(current());
+    }
+    expect(seen, [1, 2, 3, 4, 5, 6, 7]);
+    await tester.pumpAndSettle();
+    expect(find.text('4. Qxf7# is the best move'), findsOneWidget);
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(current(), 7);
+    expect(offCentre('Qxf7#'), lessThan(20)); // settled in the middle
+
+    // Back a little: it settles on the move it stopped at.
+    await tester.drag(strip, const Offset(90, 0));
+    await tester.pumpAndSettle();
+    expect(current(), inInclusiveRange(4, 6));
+    expect(offCentre(tester.widget<MoveStrip>(strip).sans[current() - 1]),
+        lessThan(20));
+
+    // A fling runs on to the first move.
+    await tester.fling(strip, const Offset(300, 0), 3000);
+    await tester.pumpAndSettle();
+    expect(current(), 1);
   });
 
   testWidgets('the summary graph opens the board at the tapped move', (

@@ -38,6 +38,8 @@ This app includes:
   (CC0), converted by `tool/build_openings.dart`
 - Move and capture sounds from [Kenney](https://kenney.nl)'s Impact Sounds
   (CC0; see `assets/sounds/README.md`)
+- The [Archivo](https://github.com/Omnibus-Type/Archivo) typeface (SIL Open
+  Font License 1.1; see `assets/fonts/Archivo-OFL.txt`)
 
 Move classification is adapted from
 [WintrChess](https://github.com/WintrCat/wintrchess) by WintrCat (GPL-3.0).

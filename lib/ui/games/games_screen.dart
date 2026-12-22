@@ -1,8 +1,6 @@
 /// A player's recent standard-chess games, filterable by time class.
 library;
 
-import 'package:chessground/chessground.dart';
-import 'package:dartchess/dartchess.dart' show PieceKind;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,11 +9,10 @@ import '../../chesscom/chesscom_api.dart';
 import '../../chesscom/models.dart';
 import '../../data/repositories/archive_repository.dart';
 import '../../providers.dart';
-import '../format.dart';
-import '../theme/app_theme.dart';
-import '../widgets/fade_rise.dart';
 import '../widgets/profile_avatar.dart';
+import 'game_list.dart';
 import 'older_games.dart';
+import 'rating_panel.dart';
 
 class GamesScreen extends ConsumerStatefulWidget {
   const GamesScreen({super.key, required this.username});
@@ -63,6 +60,22 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 72,
+        title: Row(
+          children: [
+            ProfileAvatar(username: widget.username, size: 44),
+            const SizedBox(width: 12),
+            ProfileTitle(username: widget.username),
+            Flexible(
+              child: Text(
+                _displayName(state.value?.games),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            ProfileFlag(username: widget.username, size: 16),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Search players',
@@ -122,6 +135,13 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
     );
   }
 
+  /// The name in chess.com's capitalisation, once a game shows it.
+  String _displayName(List<ChessComGame>? games) {
+    if (games == null || games.isEmpty) return widget.username;
+    final g = games.first;
+    return (g.playedWhite(widget.username) ? g.white : g.black).username;
+  }
+
   Future<void> _findByLink() async {
     final game = await showFindGameDialog(context, widget.username);
     if (game != null && mounted) {
@@ -141,7 +161,6 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
 
   Widget _list(RecentGames recent) {
     final analysed = ref.watch(completeAnalysesProvider).value ?? const {};
-    final present = {for (final g in recent.games) g.timeClass};
     final games = _filter == null
         ? recent.games
         : recent.games.where((g) => g.timeClass == _filter).toList();
@@ -158,19 +177,14 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
             ),
           ),
         SliverToBoxAdapter(
-          child: _PlayerHeader(username: widget.username, games: recent.games),
-        ),
-        SliverToBoxAdapter(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Row(
-              children: [
-                _chip('All', null),
-                for (final c in TimeClass.values)
-                  if (present.contains(c)) _chip(timeClassName(c), c),
-              ],
-            ),
+          child: RatingPanel(
+            username: widget.username,
+            games: recent.games,
+            selected: _filter,
+            onSelect: (c) => setState(() {
+              _filter = c;
+              _entered.clear();
+            }),
           ),
         ),
         if (games.isEmpty)
@@ -187,259 +201,16 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
             ),
           )
         else
-          SliverList.builder(
-            itemCount: games.length,
-            itemBuilder: (context, i) => FadeRise(
-              index: i,
-              animate: i < 8 && _entered.add(i),
-              child: GameTile(
-                game: games[i],
-                username: widget.username,
-                analysed: analysed.contains(games[i].id),
-              ),
-            ),
+          GameSliver(
+            games: games,
+            username: widget.username,
+            analysed: analysed,
+            entered: _entered,
           ),
+        const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
       ],
     );
   }
-
-  Widget _chip(String label, TimeClass? value) => Padding(
-    padding: const EdgeInsets.only(right: 8),
-    child: ChoiceChip(
-      label: Text(label),
-      selected: _filter == value,
-      onSelected: (_) => setState(() {
-        _filter = value;
-        _entered.clear();
-      }),
-    ),
-  );
 }
 
-class GameTile extends StatelessWidget {
-  const GameTile({
-    super.key,
-    required this.game,
-    required this.username,
-    this.analysed = false,
-  });
-
-  final ChessComGame game;
-  final String username;
-  final bool analysed;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final asWhite = game.playedWhite(username);
-    final me = asWhite ? game.white : game.black;
-    final opp = asWhite ? game.black : game.white;
-    final (mark, colour, result) = switch (me.outcome) {
-      Outcome.win => ('+', AppColors.positive, 'Won'),
-      Outcome.loss => ('−', AppColors.negative, 'Lost'),
-      Outcome.draw => ('=', AppColors.textMuted, 'Drawn'),
-    };
-    final details = [
-      timeClassName(game.timeClass),
-      formatTimeControl(game.timeControl),
-      formatDate(game.endTime),
-    ].join(' · ');
-
-    return InkWell(
-      onTap: () => context.push('/review/${game.id}', extra: (game, username)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              label: result,
-              child: Container(
-                width: 32,
-                height: 32,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: colour.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: ExcludeSemantics(
-                  child: Text(
-                    mark,
-                    style: text.titleMedium?.copyWith(color: colour, height: 1),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      ProfileAvatar(
-                        username: opp.username,
-                        white: !asWhite,
-                        size: 22,
-                      ),
-                      const SizedBox(width: 8),
-                      ProfileTitle(username: opp.username),
-                      Flexible(
-                        child: Text(
-                          opp.username,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.titleSmall,
-                        ),
-                      ),
-                      ProfileFlag(username: opp.username),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${opp.rating}',
-                        style: text.bodySmall?.copyWith(
-                          color: AppColors.textMuted,
-                          fontFeatures: tabular,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(details, style: text.bodySmall),
-                  if (game.openingName != null)
-                    Text(
-                      game.openingName!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.bodySmall?.copyWith(
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                // The user's side, as a king from the board's piece set on
-                // a light square, so both kings read on the dark page.
-                Container(
-                  width: 24,
-                  height: 24,
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    color: AppColors.evalLight,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Image(
-                    image:
-                        PieceSet.cburnettAssets[asWhite
-                            ? PieceKind.whiteKing
-                            : PieceKind.blackKing]!,
-                    semanticLabel: asWhite ? 'Played White' : 'Played Black',
-                  ),
-                ),
-                if (analysed) ...[
-                  const SizedBox(height: 12),
-                  const Icon(
-                    Icons.insights_rounded,
-                    size: 16,
-                    color: AppColors.accent,
-                    semanticLabel: 'Reviewed',
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The searched player: picture, title, name, and their current rating in
-/// each time control, read from their latest game of that kind.
 enum _MenuItem { months, link, settings, about, engine, changeAccount }
-
-class _PlayerHeader extends StatelessWidget {
-  const _PlayerHeader({required this.username, required this.games});
-
-  final String username;
-
-  /// Newest first.
-  final List<ChessComGame> games;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final ratings = <TimeClass, int>{};
-    String name = username;
-    for (final g in games) {
-      final me = g.playedWhite(username) ? g.white : g.black;
-      ratings.putIfAbsent(g.timeClass, () => me.rating);
-    }
-    if (games.isNotEmpty) {
-      // chess.com's capitalisation of the name.
-      final g = games.first;
-      name = (g.playedWhite(username) ? g.white : g.black).username;
-    }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      child: Row(
-        children: [
-          ProfileAvatar(username: username, size: 52),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    ProfileTitle(username: username),
-                    Flexible(
-                      child: Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.titleMedium,
-                      ),
-                    ),
-                    ProfileFlag(username: username, size: 16),
-                  ],
-                ),
-                if (ratings.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 4,
-                    children: [
-                      for (final c in TimeClass.values)
-                        if (ratings[c] case final r?)
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(text: '${timeClassName(c)} '),
-                                TextSpan(
-                                  text: '$r',
-                                  style: const TextStyle(
-                                    color: AppColors.text,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            style: text.bodySmall?.copyWith(
-                              fontFeatures: tabular,
-                            ),
-                          ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

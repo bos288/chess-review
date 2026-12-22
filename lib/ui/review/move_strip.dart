@@ -1,5 +1,6 @@
-/// The moves in a horizontal strip, each with its label mark; the selected
-/// move stays in view.
+/// The moves in a horizontal strip, each with its label mark. The selected
+/// move sits in the middle; scrolling the strip selects whichever move
+/// passes the middle, so the board follows, as when dragging on the graph.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -42,6 +43,61 @@ class _MoveStripState extends State<MoveStrip> {
   List<GlobalKey> _makeKeys() =>
       List.generate(widget.sans.length, (_) => GlobalKey());
 
+  /// The strip is moving because of the user's finger (or its fling), not
+  /// because it is following the selection.
+  bool _scrubbing = false;
+  bool _touched = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+  }
+
+  /// The move at the middle of the strip, or null before layout.
+  int? _middleMove() {
+    final strip = context.findRenderObject() as RenderBox?;
+    if (strip == null || !strip.hasSize || _keys.isEmpty) return null;
+    final middle = strip.size.width / 2;
+    // Moves lie left to right: find the last one starting before the middle.
+    var low = 0, high = _keys.length - 1;
+    while (low < high) {
+      final mid = (low + high + 1) ~/ 2;
+      final box = _keys[mid].currentContext?.findRenderObject() as RenderBox?;
+      if (box == null) return null;
+      if (box.localToGlobal(Offset.zero, ancestor: strip).dx <= middle) {
+        low = mid;
+      } else {
+        high = mid - 1;
+      }
+    }
+    return low;
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    if (n is ScrollStartNotification) {
+      _scrubbing = n.dragDetails != null;
+    } else if (n is ScrollUpdateNotification && _scrubbing) {
+      final move = _middleMove();
+      if (move != null && move + 1 != widget.current) {
+        widget.onSelect(move + 1);
+      }
+    } else if (n is ScrollEndNotification && _scrubbing) {
+      _scrubbing = false;
+      // A finger that caught a fling may go on dragging: centre on release.
+      if (!_touched) _centre();
+    }
+    return false;
+  }
+
+  void _centre() =>
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+
+  void _released() {
+    _touched = false;
+    if (!_scrubbing) _centre();
+  }
+
   @override
   void didUpdateWidget(MoveStrip old) {
     super.didUpdateWidget(old);
@@ -53,7 +109,8 @@ class _MoveStripState extends State<MoveStrip> {
 
   void _reveal() {
     final i = widget.current - 1;
-    if (!mounted || i < 0 || i >= _keys.length) return;
+    if (!mounted || _scrubbing || _touched) return;
+    if (i < 0 || i >= _keys.length) return;
     final ctx = _keys[i].currentContext;
     if (ctx == null) return;
     Scrollable.ensureVisible(
@@ -69,13 +126,24 @@ class _MoveStripState extends State<MoveStrip> {
     final text = Theme.of(context).textTheme;
     return SizedBox(
       height: 44,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Row(
-          children: [
-            for (var m = 0; m < widget.sans.length; m++) _move(m, text),
-          ],
+      child: Listener(
+        onPointerDown: (_) => _touched = true,
+        onPointerUp: (_) => _released(),
+        onPointerCancel: (_) => _released(),
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: LayoutBuilder(
+            builder: (context, c) => SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              // Room for the first and last moves to reach the middle.
+              padding: EdgeInsets.symmetric(horizontal: c.maxWidth / 2),
+              child: Row(
+                children: [
+                  for (var m = 0; m < widget.sans.length; m++) _move(m, text),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -98,7 +166,7 @@ class _MoveStripState extends State<MoveStrip> {
             child: Text(
               prefix,
               style: text.bodySmall?.copyWith(
-                color: AppColors.textMuted,
+                color: context.colors.textMuted,
                 fontFeatures: tabular,
               ),
             ),
@@ -115,7 +183,7 @@ class _MoveStripState extends State<MoveStrip> {
                   curve: appCurve,
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   decoration: BoxDecoration(
-                    color: selected ? AppColors.raisedHigh : Colors.transparent,
+                    color: selected ? context.colors.raisedHigh : Colors.transparent,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Row(
@@ -129,8 +197,8 @@ class _MoveStripState extends State<MoveStrip> {
                         widget.sans[m],
                         style: text.bodyMedium?.copyWith(
                           color: selected
-                              ? AppColors.text
-                              : AppColors.textSecondary,
+                              ? context.colors.text
+                              : context.colors.textSecondary,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -148,7 +216,7 @@ class _MoveStripState extends State<MoveStrip> {
                     child: Container(
                       height: 2,
                       decoration: BoxDecoration(
-                        color: AppColors.accent,
+                        color: context.colors.accent,
                         borderRadius: BorderRadius.circular(1),
                       ),
                     ),

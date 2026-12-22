@@ -129,6 +129,12 @@ class ChessComGame {
   bool playedWhite(String username) =>
       white.username.toLowerCase() == username.toLowerCase();
 
+  /// The final position, from the API's `fen` or the PGN's CurrentPosition
+  /// tag; null if neither is there.
+  String? get finalFen =>
+      raw['fen'] as String? ??
+      RegExp(r'\[CurrentPosition "([^"]+)"\]').firstMatch(pgn)?.group(1);
+
   /// Opening name from chess.com's eco URL, for the list before we have our
   /// own book data, e.g. "Sicilian Defense Najdorf Variation".
   String? get openingName {

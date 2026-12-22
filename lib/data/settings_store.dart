@@ -7,17 +7,23 @@ import 'database.dart';
 const storageLimitChoices = [50, 200, 500, 1000];
 const defaultStorageLimitMb = 200;
 
+/// Which theme the app uses; [system] follows the phone.
+enum AppThemeMode { system, light, dark }
+
 class AppSettings {
   const AppSettings({
     this.storageLimitMb = defaultStorageLimitMb,
     this.threads,
     this.moveSounds = true,
     this.myUsername,
+    this.themeMode = AppThemeMode.system,
   });
 
   /// The app user's own chess.com account: the profile the app opens on.
   /// Null until the welcome screen has asked for it.
   final String? myUsername;
+
+  final AppThemeMode themeMode;
 
   final int storageLimitMb;
 
@@ -45,6 +51,9 @@ class SettingsStore {
       threads: int.tryParse(rows['threads'] ?? ''),
       moveSounds: rows['moveSounds'] != 'false',
       myUsername: rows['myUsername'],
+      themeMode:
+          AppThemeMode.values.asNameMap()[rows['themeMode']] ??
+          AppThemeMode.system,
     );
   }
 
@@ -53,6 +62,9 @@ class SettingsStore {
           _db.settings,
         )..where((s) => s.key.equals('myUsername'))).go()
       : _put('myUsername', name);
+
+  Future<void> setThemeMode(AppThemeMode mode) =>
+      _put('themeMode', mode.name);
 
   Future<void> setMoveSounds(bool on) => _put('moveSounds', '$on');
 

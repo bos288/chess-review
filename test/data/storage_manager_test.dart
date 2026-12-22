@@ -109,5 +109,8 @@ void main() {
     expect(s.threads, 4);
     await store.setThreads(null);
     expect((await store.load()).threads, isNull);
+    expect((await store.load()).themeMode, AppThemeMode.system);
+    await store.setThemeMode(AppThemeMode.light);
+    expect((await store.load()).themeMode, AppThemeMode.light);
   });
 }

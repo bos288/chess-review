@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:chess_review/data/database.dart';
 import 'package:chess_review/providers.dart';
+import 'package:chess_review/ui/games/game_list.dart';
 import 'package:chess_review/ui/games/games_screen.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,10 @@ void main() {
   final month = File('test/fixtures/month_2024_01.json').readAsStringSync();
 
   Future<void> pump(WidgetTester tester, MockClient client) async {
+    // A phone-sized screen, so the header and all the games fit.
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(() async {
       // Dispose the providers first, then close the database outside the
@@ -58,13 +63,13 @@ void main() {
 
     expect(find.byType(GameTile), findsNWidgets(3));
     expect(find.textContaining('Closed Sicilian Defense'), findsOneWidget);
-    expect(find.text('Blitz'), findsOneWidget); // filter chip
+    expect(find.text('Blitz'), findsOneWidget); // rating tab
     // The player header: name and current rating from the latest game.
     expect(find.text('Hikaru'), findsOneWidget);
-    expect(find.text('Blitz 3238', findRichText: true), findsOneWidget);
+    expect(find.text('3238'), findsOneWidget);
     await tester.pump(); // the analysed-ids stream delivers after a frame
     expect(
-      find.byIcon(Icons.insights_rounded),
+      find.byIcon(Icons.check_rounded),
       findsOneWidget,
     ); // analysed mark
   });
